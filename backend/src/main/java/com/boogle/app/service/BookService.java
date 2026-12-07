@@ -3,9 +3,12 @@ package com.boogle.app.service;
 import com.boogle.app.dto.BookRequest;
 import com.boogle.app.dto.BookResponse;
 import com.boogle.app.entity.Book;
+import com.boogle.app.entity.BookRating;
 import com.boogle.app.entity.Member;
 import com.boogle.app.exception.BadRequestException;
 import com.boogle.app.exception.NotFoundException;
+import com.boogle.app.repository.BookLikeRepository;
+import com.boogle.app.repository.BookRatingRepository;
 import com.boogle.app.repository.BookRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -15,23 +18,29 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Base64;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class BookService {
     private final BookRepository bookRepository;
+    private final BookLikeRepository bookLikeRepository;
+    private final BookRatingRepository bookRatingRepository;
 
     public Page<BookResponse> findBooks(int page, int size, String sort, String category,
-                                        String genre, String title, String author, Long memberId) {
+                                        String genre, String title, String author, boolean mine, Long memberId) {
         if (page < 1 || size < 1) {
             throw new BadRequestException("페이지와 페이지 크기는 1 이상이어야 합니다.");
         }
         String searchTitle = normalize(title);
         String searchAuthor = normalize(author);
         Sort order = Sort.by(Sort.Direction.DESC, "createdAt", "id");
-        if (memberId == null) {
+        if (!mine) {
             if ("popular".equals(sort)) {
                 order = Sort.by(Sort.Direction.DESC, "likeCount", "rating").and(order);
             } else if (searchTitle != null || searchAuthor != null) {
@@ -40,12 +49,22 @@ public class BookService {
         }
 
         PageRequest paging = PageRequest.of(page - 1, Math.min(size, 100), order);
-        return bookRepository.search(memberId, normalize(category), normalize(genre), searchTitle, searchAuthor, paging)
-                .map(BookResponse::from);
+        Page<Book> books = bookRepository.search(mine ? memberId : null,
+                normalize(category), normalize(genre), searchTitle, searchAuthor, paging);
+        if (memberId == null || books.isEmpty()) {
+            return books.map(BookResponse::from);
+        }
+
+        List<Long> bookIds = books.getContent().stream().map(Book::getId).toList();
+        Set<Long> likedBookIds = Set.copyOf(bookLikeRepository.findLikedBookIds(memberId, bookIds));
+        Map<Long, Integer> ratings = bookRatingRepository.findRatings(memberId, bookIds).stream()
+                .collect(Collectors.toMap(BookRatingRepository.MemberRating::getBookId,
+                        BookRatingRepository.MemberRating::getRating));
+        return books.map(book -> BookResponse.from(book, likedBookIds.contains(book.getId()), ratings.get(book.getId())));
     }
 
-    public BookResponse findById(Long id) {
-        return BookResponse.from(getBook(id));
+    public BookResponse findById(Long id, Long memberId) {
+        return responseFor(getBook(id), memberId);
     }
 
     @Transactional
@@ -63,7 +82,7 @@ public class BookService {
         apply(book, request, false);
         // 수정 시각을 응답에 반영합니다.
         bookRepository.flush();
-        return BookResponse.from(book);
+        return responseFor(book, member.getId());
     }
 
     @Transactional
@@ -71,6 +90,17 @@ public class BookService {
         Book book = getBook(id);
         AuthService.checkOwner(book.getMember(), member);
         bookRepository.delete(book);
+    }
+
+    private BookResponse responseFor(Book book, Long memberId) {
+        if (memberId == null) {
+            return BookResponse.from(book);
+        }
+        boolean liked = bookLikeRepository.existsByBookIdAndMemberId(book.getId(), memberId);
+        Integer myRating = bookRatingRepository.findByBookIdAndMemberId(book.getId(), memberId)
+                .map(BookRating::getRating)
+                .orElse(null);
+        return BookResponse.from(book, liked, myRating);
     }
 
     private Book getBook(Long id) {

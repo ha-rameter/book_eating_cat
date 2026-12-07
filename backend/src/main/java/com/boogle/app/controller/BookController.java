@@ -5,6 +5,7 @@ import com.boogle.app.dto.BookRatingRequest;
 import com.boogle.app.dto.BookRatingResponse;
 import com.boogle.app.dto.BookRequest;
 import com.boogle.app.dto.BookResponse;
+import com.boogle.app.entity.Member;
 import com.boogle.app.service.AuthService;
 import com.boogle.app.service.BookFeedbackService;
 import com.boogle.app.service.BookService;
@@ -47,16 +48,16 @@ public class BookController {
             @RequestParam(required = false) String author,
             @RequestParam(defaultValue = "false") boolean mine,
             HttpServletRequest request) {
-        Long memberId = mine ? authService.requireLogin(request.getSession()).getId() : null;
-        Page<BookResponse> books = bookService.findBooks(page, size, sort, category, genre, title, author, memberId);
+        Long memberId = mine ? authService.requireLogin(request.getSession()).getId() : findViewerId(request);
+        Page<BookResponse> books = bookService.findBooks(page, size, sort, category, genre, title, author, mine, memberId);
         return ResponseEntity.ok()
                 .header("X-Total-Count", String.valueOf(books.getTotalElements()))
                 .body(books.getContent());
     }
 
     @GetMapping("/{id}")
-    public BookResponse getBook(@PathVariable Long id) {
-        return bookService.findById(id);
+    public BookResponse getBook(@PathVariable Long id, HttpServletRequest request) {
+        return bookService.findById(id, findViewerId(request));
     }
 
     @PostMapping
@@ -95,5 +96,11 @@ public class BookController {
     @DeleteMapping("/{id}/rating")
     public BookRatingResponse removeRating(@PathVariable Long id, HttpSession session) {
         return bookFeedbackService.removeRating(id, authService.requireLogin(session));
+    }
+
+    private Long findViewerId(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        Member viewer = session == null ? null : authService.findLoginMember(session);
+        return viewer == null ? null : viewer.getId();
     }
 }

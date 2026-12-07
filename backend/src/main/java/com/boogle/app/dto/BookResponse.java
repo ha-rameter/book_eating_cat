@@ -36,6 +36,10 @@ public class BookResponse {
     private final Integer myRating;
 
     public static BookResponse from(Book book) {
+        return from(book, false, null);
+    }
+
+    public static BookResponse from(Book book, boolean liked, Integer myRating) {
         Member member = book.getMember();
         return new BookResponse(
                 book.getId(),
@@ -52,8 +56,8 @@ public class BookResponse {
                 member.getUsername(),
                 book.getCreatedAt(),
                 book.getUpdatedAt(),
-                false,
-                null
+                liked,
+                myRating
         );
     }
 }
