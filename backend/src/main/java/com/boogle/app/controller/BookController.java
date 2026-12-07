@@ -47,18 +47,37 @@ public class BookController {
     public ResponseEntity<List<BookResponse>> getBooks(
             @RequestParam(defaultValue = "1") @Min(value = 1, message = INVALID_PAGE) int page,
             @RequestParam(defaultValue = "100") @Min(value = 1, message = INVALID_PAGE) int size,
-            @RequestParam(required = false) String sort,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String genre,
+            HttpServletRequest request) {
+        return listResponse(bookService.findLatestBooks(page, size, category, genre, findViewerId(request)));
+    }
+
+    @GetMapping("/popular")
+    public ResponseEntity<List<BookResponse>> getPopularBooks(
+            @RequestParam(defaultValue = "1") @Min(value = 1, message = INVALID_PAGE) int page,
+            @RequestParam(defaultValue = "10") @Min(value = 1, message = INVALID_PAGE) int size,
+            HttpServletRequest request) {
+        return listResponse(bookService.findPopularBooks(page, size, findViewerId(request)));
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<List<BookResponse>> searchBooks(
+            @RequestParam(defaultValue = "1") @Min(value = 1, message = INVALID_PAGE) int page,
+            @RequestParam(defaultValue = "100") @Min(value = 1, message = INVALID_PAGE) int size,
             @RequestParam(required = false) String title,
             @RequestParam(required = false) String author,
-            @RequestParam(defaultValue = "false") boolean mine,
             HttpServletRequest request) {
-        Long memberId = mine ? authService.requireLogin(request.getSession()).getId() : findViewerId(request);
-        Page<BookResponse> books = bookService.findBooks(page, size, sort, category, genre, title, author, mine, memberId);
-        return ResponseEntity.ok()
-                .header("X-Total-Count", String.valueOf(books.getTotalElements()))
-                .body(books.getContent());
+        return listResponse(bookService.searchBooks(page, size, title, author, findViewerId(request)));
+    }
+
+    @GetMapping("/mine")
+    public ResponseEntity<List<BookResponse>> getMyBooks(
+            @RequestParam(defaultValue = "1") @Min(value = 1, message = INVALID_PAGE) int page,
+            @RequestParam(defaultValue = "100") @Min(value = 1, message = INVALID_PAGE) int size,
+            HttpSession session) {
+        Long memberId = authService.requireLogin(session).getId();
+        return listResponse(bookService.findMyBooks(page, size, memberId));
     }
 
     @GetMapping("/{id}")
@@ -109,6 +128,12 @@ public class BookController {
     public ResponseEntity<Map<String, String>> handleInvalidParameter(HandlerMethodValidationException exception) {
         String message = exception.getAllErrors().get(0).getDefaultMessage();
         return ResponseEntity.badRequest().body(Map.of("message", message));
+    }
+
+    private ResponseEntity<List<BookResponse>> listResponse(Page<BookResponse> books) {
+        return ResponseEntity.ok()
+                .header("X-Total-Count", String.valueOf(books.getTotalElements()))
+                .body(books.getContent());
     }
 
     private Long findViewerId(HttpServletRequest request) {

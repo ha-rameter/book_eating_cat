@@ -34,24 +34,6 @@ public class BookService {
     private final BookLikeRepository bookLikeRepository;
     private final BookRatingRepository bookRatingRepository;
 
-    public Page<BookResponse> findBooks(int page, int size, String sort, String category,
-                                        String genre, String title, String author, boolean mine, Long memberId) {
-        String searchTitle = normalize(title);
-        String searchAuthor = normalize(author);
-        Sort order = Sort.by(Sort.Direction.DESC, "createdAt", "id");
-        if (!mine) {
-            if ("popular".equals(sort)) {
-                order = Sort.by(Sort.Direction.DESC, "likeCount", "rating").and(order);
-            } else if (searchTitle != null || searchAuthor != null) {
-                order = Sort.by(Sort.Direction.DESC, "likeCount").and(order);
-            }
-        }
-
-        Page<Book> books = bookRepository.search(mine ? memberId : null,
-                normalize(category), normalize(genre), searchTitle, searchAuthor, pageRequest(page, size, order));
-        return withViewerFeedback(books, memberId);
-    }
-
     public Page<BookResponse> findLatestBooks(int page, int size, String category, String genre, Long viewerId) {
         Page<Book> books = bookRepository.findByCategoryAndGenre(normalize(category), normalize(genre),
                 pageRequest(page, size, RECENT_FIRST));
