@@ -11,17 +11,60 @@ import PostDetail from "./components/pages/club/PostDetail";
 import PostForm from "./components/pages/club/PostForm";
 import { createBook, deleteBook, updateBook } from "./api.js";
 
+// 북적북적 화면 주소: /club, /club/FREE, /club/story/3, /club/write
+function readClubPath() {
+  const parts = window.location.pathname.split("/").filter((part) => part !== "");
+  if (parts[0] !== "club") {
+    return { page: "home", board: "POPULAR", postId: null };
+  }
+  if (parts[1] === "story" && parts[2]) {
+    return { page: "post", board: "POPULAR", postId: Number(parts[2]) };
+  }
+  if (parts[1] === "write") {
+    return { page: "postWrite", board: "POPULAR", postId: null };
+  }
+  return { page: "club", board: parts[1] ?? "POPULAR", postId: null };
+}
+
+function makeClubPath(page, board, postId) {
+  if (page === "club") return board === "POPULAR" ? "/club" : `/club/${board}`;
+  if (page === "post") return `/club/story/${postId}`;
+  if (page === "postWrite") return "/club/write";
+  if (page === "postEdit") return `/club/story/${postId}/edit`;
+  return "/";
+}
+
 function App() {
+  const [start] = useState(readClubPath);
   // 화면 전환: home, detail, register, edit, club, post, postWrite, postEdit
-  const [page, setPage] = useState("home");
+  const [page, setPage] = useState(start.page);
   const [selectedId, setSelectedId] = useState(null);
   const [editingBook, setEditingBook] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [clubBoard, setClubBoard] = useState("POPULAR");
-  const [selectedPostId, setSelectedPostId] = useState(null);
+  const [clubBoard, setClubBoard] = useState(start.board);
+  const [selectedPostId, setSelectedPostId] = useState(start.postId);
   const [editingPost, setEditingPost] = useState(null);
   // 성공, 실패 알림 { type: 'success' 또는 'error', text }
   const [notice, setNotice] = useState(null);
+
+  useEffect(() => {
+    const path = makeClubPath(page, clubBoard, selectedPostId);
+    if (window.location.pathname !== path) {
+      window.history.pushState(null, "", path);
+    }
+  }, [page, clubBoard, selectedPostId]);
+
+  // 브라우저 뒤로 가기, 앞으로 가기
+  useEffect(() => {
+    function handlePopState() {
+      const next = readClubPath();
+      setPage(next.page);
+      setClubBoard(next.board);
+      setSelectedPostId(next.postId);
+    }
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   useEffect(() => {
     if (!notice) return;
@@ -140,7 +183,7 @@ function App() {
     <div className="app">
       <Header
         onMenuOpen={() => setMenuOpen(true)}
-        onGoHome={() => window.location.reload()}
+        onGoHome={() => window.location.assign("/")}
         onGoRegister={goRegister}
       />
       <HamburgerMenu
