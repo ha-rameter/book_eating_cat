@@ -5,9 +5,23 @@ import './Club.css';
 
 const TITLE_MAX = 200;
 const CONTENT_MAX = 5000;
+const BOOK_SUGGEST_MAX = 8;
+
+// 찾는 말과 같은 부분을 굵게 보여 주기
+function highlight(text, keyword) {
+  const index = text.toLowerCase().indexOf(keyword.toLowerCase());
+  if (!keyword || index < 0) return text;
+  return (
+    <>
+      {text.slice(0, index)}
+      <mark>{text.slice(index, index + keyword.length)}</mark>
+      {text.slice(index + keyword.length)}
+    </>
+  );
+}
 
 // 게시글 작성, 수정 (POST-04, 05). 도서 추천, 독후감처럼 도서가 필요한 게시판은 도서 선택 필수
-function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel }) {
+function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel, onGoRegister }) {
   const editing = mode === 'edit';
   const [boards, setBoards] = useState([]);
   const [boardId, setBoardId] = useState(initialPost?.boardId ?? null);
@@ -18,6 +32,8 @@ function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel }) 
   const [book, setBook] = useState(initialPost?.bookId ? { id: initialPost.bookId, title: initialPost.bookTitle } : null);
   const [bookKeyword, setBookKeyword] = useState('');
   const [bookResults, setBookResults] = useState(null);
+  const [bookSearching, setBookSearching] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const [showErrors, setShowErrors] = useState(false);
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -46,21 +62,49 @@ function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel }) 
   // 도서 제목을 입력하면 잠깐 기다렸다가 자동으로 찾기
   useEffect(() => {
     const keyword = bookKeyword.trim();
+    setActiveIndex(-1);
     if (!keyword) {
       setBookResults(null);
+      setBookSearching(false);
       return undefined;
     }
     let active = true;
+    setBookSearching(true);
     const timer = setTimeout(() => {
-      searchBooks('title', keyword)
+      searchBooks('title', keyword, BOOK_SUGGEST_MAX)
         .then((data) => active && setBookResults(data))
-        .catch((err) => active && setServerError(err.message));
-    }, 300);
+        .catch((err) => active && setServerError(err.message))
+        .finally(() => active && setBookSearching(false));
+    }, 250);
     return () => {
       active = false;
       clearTimeout(timer);
     };
   }, [bookKeyword]);
+
+  function chooseBook(item) {
+    setBook({ id: item.id, title: item.title, author: item.author, coverImageUrl: item.coverImageUrl });
+    setBookKeyword('');
+    setBookResults(null);
+  }
+
+  // 방향키로 고르고 엔터로 선택, Esc로 목록 닫기
+  function handleBookKeyDown(event) {
+    if (event.nativeEvent.isComposing) return;
+    const list = bookResults ?? [];
+    if (event.key === 'ArrowDown' && list.length > 0) {
+      event.preventDefault();
+      setActiveIndex((activeIndex + 1) % list.length);
+    } else if (event.key === 'ArrowUp' && list.length > 0) {
+      event.preventDefault();
+      setActiveIndex(activeIndex <= 0 ? list.length - 1 : activeIndex - 1);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (activeIndex >= 0 && list[activeIndex]) chooseBook(list[activeIndex]);
+    } else if (event.key === 'Escape') {
+      setBookResults(null);
+    }
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -119,7 +163,8 @@ function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel }) 
           </label>
           {book && (
             <p className="post-form-book">
-              선택한 도서 <strong>{book.title}</strong>
+              {book.coverImageUrl && <img src={book.coverImageUrl} alt="" className="post-form-book-cover" />}
+              <span>선택한 도서 <strong>{book.title}</strong>{book.author && <small> {book.author}</small>}</span>
               <button type="button" className="post-form-relink" onClick={() => setBook(null)}>다시 고르기</button>
             </p>
           )}
@@ -130,21 +175,39 @@ function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel }) 
                 className={showErrors && errors.book ? 'input input-error' : 'input'}
                 value={bookKeyword}
                 onChange={(event) => setBookKeyword(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault();
-                  }
-                }}
+                onKeyDown={handleBookKeyDown}
                 placeholder="도서 제목 일부만 입력해도 찾아 드려요"
                 autoComplete="off"
+                role="combobox"
+                aria-expanded={Boolean(bookResults && bookResults.length > 0)}
+                aria-controls="post-book-list"
               />
-              {bookResults && bookResults.length === 0 && <small className="post-form-hint">찾는 도서가 없어요.</small>}
+              {bookSearching && !bookResults && <small className="post-form-hint">찾는 중이에요...</small>}
+              {bookResults && bookResults.length === 0 && (
+                <p className="post-form-book-empty">
+                  아직 등록되지 않은 책이에요.
+                  {onGoRegister && (
+                    <button type="button" className="post-form-relink" onClick={onGoRegister}>새 도서 등록하기</button>
+                  )}
+                </p>
+              )}
               {bookResults && bookResults.length > 0 && (
-                <ul className="post-form-book-results">
-                  {bookResults.map((item) => (
-                    <li key={item.id}>
-                      <button type="button" onClick={() => setBook({ id: item.id, title: item.title })}>
-                        <strong>{item.title}</strong> <span>{item.author}</span>
+                <ul className="post-form-book-results" id="post-book-list" role="listbox">
+                  {bookResults.map((item, index) => (
+                    <li key={item.id} role="option" aria-selected={index === activeIndex}>
+                      <button
+                        type="button"
+                        className={index === activeIndex ? 'is-active' : ''}
+                        onMouseEnter={() => setActiveIndex(index)}
+                        onClick={() => chooseBook(item)}
+                      >
+                        {item.coverImageUrl
+                          ? <img src={item.coverImageUrl} alt="" className="post-form-book-cover" />
+                          : <span className="post-form-book-cover is-empty" />}
+                        <span className="post-form-book-text">
+                          <strong>{highlight(item.title, bookKeyword.trim())}</strong>
+                          <small>{item.author}{item.genre ? ` / ${item.genre}` : ''}</small>
+                        </span>
                       </button>
                     </li>
                   ))}

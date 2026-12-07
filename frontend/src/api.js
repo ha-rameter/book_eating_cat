@@ -43,9 +43,9 @@ export async function getLatestBooks(page, category, genre) {
 }
 
 // API-03, 04 제목 또는 저자 검색 (좋아요 많은 순)
-export async function searchBooks(type, keyword) {
+export async function searchBooks(type, keyword, size = 100) {
   const field = type === "author" ? "author" : "title";
-  const res = await fetch(`${API_URL}?${field}=${encodeURIComponent(keyword)}&size=100`);
+  const res = await fetch(`${API_URL}?${field}=${encodeURIComponent(keyword)}&size=${size}`);
   if (!res.ok) {
     throw await readError(res, "검색하지 못했습니다.");
   }

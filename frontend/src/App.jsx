@@ -300,6 +300,7 @@ function App() {
           <PostForm
             mode={page === "postWrite" ? "create" : "edit"}
             user={user}
+            onGoRegister={goRegister}
             defaultBoard={clubBoard}
             initialPost={editingPost}
             onSaved={(post) => {

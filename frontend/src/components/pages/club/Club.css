@@ -500,3 +500,50 @@
 .club-write .btn.is-locked {
   opacity: 0.45;
 }
+
+.post-form-book-results {
+  max-height: 360px;
+}
+
+.post-form-book-results button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.post-form-book-results button.is-active {
+  background: var(--bg);
+}
+
+.post-form-book-results mark {
+  background: none;
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: underline;
+}
+
+.post-form-book-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.post-form-book-text small {
+  color: var(--muted);
+}
+
+.post-form-book-cover {
+  flex: none;
+  width: 32px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.post-form-book-empty {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
