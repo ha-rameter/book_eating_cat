@@ -34,9 +34,6 @@ public class BookService {
 
     public Page<BookResponse> findBooks(int page, int size, String sort, String category,
                                         String genre, String title, String author, boolean mine, Long memberId) {
-        if (page < 1 || size < 1) {
-            throw new BadRequestException("페이지와 페이지 크기는 1 이상이어야 합니다.");
-        }
         String searchTitle = normalize(title);
         String searchAuthor = normalize(author);
         Sort order = Sort.by(Sort.Direction.DESC, "createdAt", "id");
@@ -71,7 +68,7 @@ public class BookService {
     public BookResponse create(BookRequest request, Member member) {
         Book book = new Book();
         book.setMember(member);
-        apply(book, request, true);
+        apply(book, request);
         return BookResponse.from(bookRepository.save(book));
     }
 
@@ -79,7 +76,7 @@ public class BookService {
     public BookResponse update(Long id, BookRequest request, Member member) {
         Book book = getBook(id);
         AuthService.checkOwner(book.getMember(), member);
-        apply(book, request, false);
+        apply(book, request);
         // 수정 시각을 응답에 반영합니다.
         bookRepository.flush();
         return responseFor(book, member.getId());
@@ -108,54 +105,37 @@ public class BookService {
                 .orElseThrow(() -> new NotFoundException("존재하지 않는 도서입니다."));
     }
 
-    private void apply(Book book, BookRequest request, boolean creating) {
-        if (creating || request.getTitle() != null) {
-            book.setTitle(validateText(request.getTitle(), "제목", 1, 50));
+    private void apply(Book book, BookRequest request) {
+        if (request.getTitle() != null) {
+            book.setTitle(request.getTitle());
         }
-        if (creating || request.getAuthor() != null) {
-            book.setAuthor(validateText(request.getAuthor(), "저자", 1, 20));
+        if (request.getAuthor() != null) {
+            book.setAuthor(request.getAuthor());
         }
-        if (creating || request.getContents() != null) {
-            book.setContents(validateText(request.getContents(), "내용", 10, 2000));
+        if (request.getContents() != null) {
+            book.setContents(request.getContents());
         }
         if (request.getCategory() != null) {
-            String category = validateText(request.getCategory(), "구분", 0, 20);
+            String category = normalize(request.getCategory());
             if (!Objects.equals(book.getCategory(), category)) {
                 book.setGenre(null);
             }
             book.setCategory(category);
         }
         if (request.getGenre() != null) {
-            book.setGenre(validateText(request.getGenre(), "장르", 0, 20));
+            book.setGenre(normalize(request.getGenre()));
         }
         if (request.getCoverImageUrl() != null) {
             book.setImage(decodeCover(request.getCoverImageUrl()));
         }
     }
 
-    private String validateText(String value, String field, int min, int max) {
-        String text = normalize(value);
-        if (text == null && min > 0) {
-            throw new BadRequestException(field + " 입력은 필수입니다.");
-        }
-        if (text != null && (text.length() < min || text.length() > max)) {
-            throw new BadRequestException("%s 입력 길이는 %d자 이상 %d자 이하여야 합니다."
-                    .formatted(field, min, max));
-        }
-        return text;
-    }
-
-    private byte[] decodeCover(String value) {
-        String imageUrl = normalize(value);
-        if (imageUrl == null) {
+    private byte[] decodeCover(String imageUrl) {
+        if (imageUrl.isEmpty()) {
             return null;
         }
-        String prefix = Book.COVER_DATA_URL_PREFIX;
-        if (!imageUrl.startsWith(prefix) || imageUrl.length() == prefix.length()) {
-            throw new BadRequestException("표지는 PNG 데이터 URL 형식이어야 합니다.");
-        }
         try {
-            return Base64.getDecoder().decode(imageUrl.substring(prefix.length()));
+            return Base64.getDecoder().decode(imageUrl.substring(Book.COVER_DATA_URL_PREFIX.length()));
         } catch (IllegalArgumentException e) {
             throw new BadRequestException("표지 이미지 데이터 형식 오류입니다.");
         }
