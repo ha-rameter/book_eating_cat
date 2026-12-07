@@ -17,7 +17,7 @@ export function formatPostDate(value) {
 }
 
 // 북적북적 게시판 (BOARD-01, POST-01, POST-02)
-function ClubPage({ board, onChangeBoard, onOpenPost, onWrite }) {
+function ClubPage({ board, user, onChangeBoard, onOpenPost, onWrite }) {
   const [boards, setBoards] = useState([]);
   const [posts, setPosts] = useState([]);
   const [total, setTotal] = useState(0);
@@ -86,9 +86,18 @@ function ClubPage({ board, onChangeBoard, onOpenPost, onWrite }) {
           <p>{popular ? '많은 이들이 오가다 발길을 멈춘 이야기들이에요.' : currentBoard?.description}</p>
         </div>
         {!popular && currentBoard?.active !== false && (
-          <button type="button" className="btn btn-primary" onClick={onWrite}>
-            이야기 남기기
-          </button>
+          <div className="club-write">
+            <button
+              type="button"
+              className={`btn btn-primary${user ? '' : ' is-locked'}`}
+              onClick={onWrite}
+              aria-disabled={!user}
+              title={user ? undefined : '로그인이 필요해요'}
+            >
+              이야기 남기기
+            </button>
+            {!user && <small>로그인하면 이야기를 남길 수 있어요</small>}
+          </div>
         )}
       </div>
 

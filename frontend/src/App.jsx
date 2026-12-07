@@ -51,6 +51,7 @@ function App() {
   const [notice, setNotice] = useState(null);
   // 로그인한 사용자 정보 게스트는 null
   const [user, setUser] = useState(null);
+  const [userChecked, setUserChecked] = useState(false);
 
   useEffect(() => {
     const path = makeClubPath(page, clubBoard, selectedPostId);
@@ -78,8 +79,16 @@ function App() {
   }, [notice]);
 
   useEffect(() => {
-    getMe().then(setUser).catch(() => setUser(null));
+    getMe().then(setUser).catch(() => setUser(null)).finally(() => setUserChecked(true));
   }, []);
+
+  // 로그인 없이 글쓰기 주소로 들어오면 로그인 화면으로 보낸다
+  useEffect(() => {
+    if (userChecked && !user && (page === "postWrite" || page === "postEdit")) {
+      setPage("login");
+      setNotice({ type: "error", text: "로그인이 필요해요." });
+    }
+  }, [userChecked, user, page]);
 
   function goHome() {
     setPage("home");
@@ -117,6 +126,11 @@ function App() {
   }
 
   function goPostWrite() {
+    if (!user) {
+      setPage("login");
+      setNotice({ type: "error", text: "로그인이 필요해요. 로그인한 뒤 이야기를 남길 수 있어요." });
+      return;
+    }
     setEditingPost(null);
     setPage("postWrite");
   }
@@ -250,6 +264,7 @@ function App() {
         {page === "club" && (
           <ClubPage
             board={clubBoard}
+            user={user}
             onChangeBoard={goClub}
             onOpenPost={goPost}
             onWrite={goPostWrite}
@@ -259,6 +274,7 @@ function App() {
         {page === "post" && (
           <PostDetail
             postId={selectedPostId}
+            user={user}
             onBack={() => goClub()}
             onEdit={goPostEdit}
             onDeleted={() => {
@@ -272,6 +288,7 @@ function App() {
         {(page === "postWrite" || page === "postEdit") && (
           <PostForm
             mode={page === "postWrite" ? "create" : "edit"}
+            user={user}
             defaultBoard={clubBoard}
             initialPost={editingPost}
             onSaved={(post) => {
