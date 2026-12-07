@@ -28,6 +28,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class BookService {
+    private static final Sort RECENT_FIRST = Sort.by(Sort.Direction.DESC, "createdAt", "id");
+
     private final BookRepository bookRepository;
     private final BookLikeRepository bookLikeRepository;
     private final BookRatingRepository bookRatingRepository;
@@ -45,19 +47,36 @@ public class BookService {
             }
         }
 
-        PageRequest paging = PageRequest.of(page - 1, Math.min(size, 100), order);
         Page<Book> books = bookRepository.search(mine ? memberId : null,
-                normalize(category), normalize(genre), searchTitle, searchAuthor, paging);
-        if (memberId == null || books.isEmpty()) {
-            return books.map(BookResponse::from);
-        }
+                normalize(category), normalize(genre), searchTitle, searchAuthor, pageRequest(page, size, order));
+        return withViewerFeedback(books, memberId);
+    }
 
-        List<Long> bookIds = books.getContent().stream().map(Book::getId).toList();
-        Set<Long> likedBookIds = Set.copyOf(bookLikeRepository.findLikedBookIds(memberId, bookIds));
-        Map<Long, Integer> ratings = bookRatingRepository.findRatings(memberId, bookIds).stream()
-                .collect(Collectors.toMap(BookRatingRepository.MemberRating::getBookId,
-                        BookRatingRepository.MemberRating::getRating));
-        return books.map(book -> BookResponse.from(book, likedBookIds.contains(book.getId()), ratings.get(book.getId())));
+    public Page<BookResponse> findLatestBooks(int page, int size, String category, String genre, Long viewerId) {
+        Page<Book> books = bookRepository.findByCategoryAndGenre(normalize(category), normalize(genre),
+                pageRequest(page, size, RECENT_FIRST));
+        return withViewerFeedback(books, viewerId);
+    }
+
+    public Page<BookResponse> findPopularBooks(int page, int size, Long viewerId) {
+        Sort order = Sort.by(Sort.Direction.DESC, "likeCount", "rating").and(RECENT_FIRST);
+        Page<Book> books = bookRepository.findAll(pageRequest(page, size, order));
+        return withViewerFeedback(books, viewerId);
+    }
+
+    public Page<BookResponse> searchBooks(int page, int size, String title, String author, Long viewerId) {
+        String searchTitle = normalize(title);
+        String searchAuthor = normalize(author);
+        Sort order = searchTitle == null && searchAuthor == null
+                ? RECENT_FIRST : Sort.by(Sort.Direction.DESC, "likeCount").and(RECENT_FIRST);
+        Page<Book> books = bookRepository.searchByTitleAndAuthor(searchTitle, searchAuthor,
+                pageRequest(page, size, order));
+        return withViewerFeedback(books, viewerId);
+    }
+
+    public Page<BookResponse> findMyBooks(int page, int size, Long memberId) {
+        Page<Book> books = bookRepository.findByMemberId(memberId, pageRequest(page, size, RECENT_FIRST));
+        return withViewerFeedback(books, memberId);
     }
 
     public BookResponse findById(Long id, Long memberId) {
@@ -96,6 +115,23 @@ public class BookService {
         Book book = getBook(id);
         AuthService.checkOwner(book.getMember(), member);
         bookRepository.delete(book);
+    }
+
+    private PageRequest pageRequest(int page, int size, Sort order) {
+        return PageRequest.of(page - 1, Math.min(size, 100), order);
+    }
+
+    private Page<BookResponse> withViewerFeedback(Page<Book> books, Long viewerId) {
+        if (viewerId == null || books.isEmpty()) {
+            return books.map(BookResponse::from);
+        }
+
+        List<Long> bookIds = books.getContent().stream().map(Book::getId).toList();
+        Set<Long> likedBookIds = Set.copyOf(bookLikeRepository.findLikedBookIds(viewerId, bookIds));
+        Map<Long, Integer> ratings = bookRatingRepository.findRatings(viewerId, bookIds).stream()
+                .collect(Collectors.toMap(BookRatingRepository.MemberRating::getBookId,
+                        BookRatingRepository.MemberRating::getRating));
+        return books.map(book -> BookResponse.from(book, likedBookIds.contains(book.getId()), ratings.get(book.getId())));
     }
 
     private BookResponse responseFor(Book book, Long memberId) {
