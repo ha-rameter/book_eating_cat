@@ -1126,3 +1126,14 @@ h3,
 .site-brand-strong {
   font-weight: 800;
 }
+
+.site-header-actions { display: flex; align-items: center; gap: 8px; margin-left: auto;}
+.site-header-user { font-size: 0.9rem; color: #1a1a1a; }
+
+@media (max-width: 520px) {
+  .site-header-actions { gap: 6px; }
+  .site-header-actions .btn:not(.site-header-create) { padding: 8px; font-size: 12px; }
+  .site-header-user { font-size: 12px; }
+  .site-header-create { width: 38px; padding: 6px 0; font-size: 0; }
+  .site-header-create span { font-size: 20px; }
+}

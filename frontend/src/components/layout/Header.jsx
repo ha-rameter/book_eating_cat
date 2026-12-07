@@ -1,6 +1,6 @@
 import { SERVICE_NAME } from '../../constants';
 
-function Header({ onMenuOpen, onGoHome, onGoRegister }) {
+function Header({ onMenuOpen, onGoHome, onGoRegister, user, onGoLogin, onLogout }) {
   return (
     <header className="site-header">
       <div className="site-header-inner">
@@ -12,9 +12,19 @@ function Header({ onMenuOpen, onGoHome, onGoRegister }) {
             <span className="site-brand-light">부</span><span className="site-brand-strong">글</span>
           </span>
         </button>
-        <button className="btn btn-primary site-header-create" type="button" onClick={onGoRegister}>
-          <span aria-hidden="true">+</span> 새 도서 등록
-        </button>
+        <div className="site-header-actions">
+          {user ? (
+            <>
+              <span className="site-header-user">{user.username}님</span>
+              <button className="btn" type="button" onClick={onLogout}>로그아웃</button>
+            </>
+          ) : (
+            <button className="btn" type="button" onClick={onGoLogin}>로그인</button>
+          )}
+          <button className="btn btn-primary site-header-create" type="button" onClick={onGoRegister} aria-label="새 도서 등록">
+            <span aria-hidden="true">+</span> 새 도서 등록
+          </button>
+        </div>
       </div>
     </header>
   );

@@ -11,6 +11,9 @@ import ClubPage from "./components/pages/club/ClubPage";
 import PostDetail from "./components/pages/club/PostDetail";
 import PostForm from "./components/pages/club/PostForm";
 import { createBook, deleteBook, updateBook } from "./api.js";
+import LoginPage from "./components/pages/auth/LoginPage";
+import { getMe, logout } from "./authApi";
+
 
 // 북적북적 화면 주소: /club, /club/free, /club/story/3, /club/write
 function readClubPath() {
@@ -56,6 +59,8 @@ function App() {
   const [editingPost, setEditingPost] = useState(null);
   // 성공, 실패 알림 { type: 'success' 또는 'error', text }
   const [notice, setNotice] = useState(null);
+  // 로그인한 사용자 정보 게스트는 null
+  const [user, setUser] = useState(null);
 
   useEffect(() => {
     const path = makeClubPath(page, clubBoard, selectedPostId);
@@ -111,6 +116,10 @@ function App() {
     return () => window.removeEventListener("scroll", updateBackToTop);
   }, []);
 
+  useEffect(() => {
+    getMe().then(setUser).catch(() => setUser(null));
+  }, []);
+
   function goHome() {
     setPage("home");
     setSelectedId(null);
@@ -154,6 +163,10 @@ function App() {
   function goPostEdit(post) {
     setEditingPost(post);
     setPage("postEdit");
+  }
+
+  function goLogin() {
+    setPage("login");
   }
 
   // 처리 함수 자리 (API 설계서 번호)
@@ -231,14 +244,28 @@ function App() {
     return updated;
   }
 
+  async function handleLogout() {
+    try {
+      await logout();
+      setUser(null);
+      goHome();
+      setNotice({ type: "success", text: "로그아웃했어요." });
+    } catch {
+      setNotice({ type: "error", text: "로그아웃하지 못했어요. 다시 시도해 주세요." });
+    }
+  }
+
   return (
     <div
       className={`app${page === "home" ? " app-home" : ""}${homeScrolled && page === "home" ? " app-home-scrolled" : ""}`}
     >
       <Header
+        user={user}
         onMenuOpen={() => setMenuOpen(true)}
         onGoHome={() => window.location.assign("/")}
         onGoRegister={goRegister}
+        onGoLogin={goLogin}
+        onLogout={handleLogout}
       />
       <HamburgerMenu
         open={menuOpen}
@@ -326,6 +353,15 @@ function App() {
             onCancel={() => goDetail(selectedId)}
           />
         )}
+
+        {page === "login" && (
+          <LoginPage
+            onLoginSuccess={(member) => { setUser(member); goHome(); }}
+            onGoSignup={() => setPage("signup")}
+            onGoHome={goHome}
+          />
+        )}
+
       </main>
 
       {showBackToTop && !menuOpen && (
