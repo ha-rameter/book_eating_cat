@@ -9,7 +9,8 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "Members")
+@Table(name = "Members",
+       uniqueConstraints = @UniqueConstraint(columnNames = {"provider", "provider_id"}))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -18,17 +19,23 @@ public class Member {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 255)
-    private String email;
+    @Column(name = "login_id", unique = true, length = 20)
+    private String loginId;            // 회원 아이디
+
+    @Column(unique = true, length = 255)
+    private String email;              // 구글 이메일
 
     @Column(length = 100)
-    private String password;
+    private String password;           // BCrypt 암호
 
     @Column(nullable = false, length = 50)
-    private String username;
+    private String username;           // 닉네임
 
     @Column(length = 30)
-    private String provider = "LOCAL";
+    private String provider = "LOCAL"; // LOCAL 또는 GOOGLE
+
+    @Column(name = "provider_id", length = 100)
+    private String providerId;         // 구글 고유 id
 
     @Column(nullable = false, length = 20)
     private String role = "USER";
