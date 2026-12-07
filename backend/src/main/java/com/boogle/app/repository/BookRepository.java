@@ -13,12 +13,14 @@ public interface BookRepository extends JpaRepository<Book, Long> {
     @EntityGraph(attributePaths = "member")
     @Query("""
             select b from Book b
-            where (:category is null or b.category = :category)
+            where (:memberId is null or b.member.id = :memberId)
+              and (:category is null or b.category = :category)
               and (:genre is null or b.genre = :genre)
               and (:title is null or locate(lower(:title), lower(b.title)) > 0)
               and (:author is null or locate(lower(:author), lower(b.author)) > 0)
             """)
-    Page<Book> search(@Param("category") String category,
+    Page<Book> search(@Param("memberId") Long memberId,
+                      @Param("category") String category,
                       @Param("genre") String genre,
                       @Param("title") String title,
                       @Param("author") String author,

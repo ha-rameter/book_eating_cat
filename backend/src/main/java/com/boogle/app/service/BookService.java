@@ -32,7 +32,7 @@ public class BookService {
         }
 
         PageRequest paging = PageRequest.of(page - 1, Math.min(size, 100), order);
-        return bookRepository.search(normalize(category), normalize(genre), searchTitle, searchAuthor, paging)
+        return bookRepository.search(null, normalize(category), normalize(genre), searchTitle, searchAuthor, paging)
                 .map(BookResponse::from);
     }
 
