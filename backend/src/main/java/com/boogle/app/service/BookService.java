@@ -66,6 +66,15 @@ public class BookService {
 
     @Transactional
     public BookResponse create(BookRequest request, Member member) {
+        if (request.getTitle() == null) {
+            throw new BadRequestException("제목 입력은 필수입니다.");
+        }
+        if (request.getAuthor() == null) {
+            throw new BadRequestException("저자 입력은 필수입니다.");
+        }
+        if (request.getContents() == null) {
+            throw new BadRequestException("내용 입력은 필수입니다.");
+        }
         Book book = new Book();
         book.setMember(member);
         apply(book, request);
@@ -115,15 +124,17 @@ public class BookService {
         if (request.getContents() != null) {
             book.setContents(request.getContents());
         }
-        if (request.getCategory() != null) {
-            String category = normalize(request.getCategory());
+        String category = request.getCategory();
+        if (category != null) {
+            category = category.isEmpty() ? null : category;
             if (!Objects.equals(book.getCategory(), category)) {
                 book.setGenre(null);
             }
             book.setCategory(category);
         }
-        if (request.getGenre() != null) {
-            book.setGenre(normalize(request.getGenre()));
+        String genre = request.getGenre();
+        if (genre != null) {
+            book.setGenre(genre.isEmpty() ? null : genre);
         }
         if (request.getCoverImageUrl() != null) {
             book.setImage(decodeCover(request.getCoverImageUrl()));
