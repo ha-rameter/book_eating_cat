@@ -39,7 +39,7 @@ public class BookService {
     public BookResponse findById(Long id) {
         return bookRepository.findById(id)
                 .map(BookResponse::from)
-                .orElseThrow(() -> new NotFoundException("Book not found: id=" + id));
+                .orElseThrow(() -> new NotFoundException("존재하지 않는 도서입니다."));
     }
 
     private String normalize(String value) {
