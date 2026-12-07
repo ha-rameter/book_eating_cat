@@ -1,3 +1,16 @@
 spring:
   application:
     name: boogle-app
+  config:
+    import: optional:file:.env[.properties]
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope: openid,profile,email
+
+app:
+  admin-emails: ${ADMIN_EMAILS:}
