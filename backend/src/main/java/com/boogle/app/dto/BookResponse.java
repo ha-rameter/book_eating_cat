@@ -3,28 +3,38 @@ package com.boogle.app.dto;
 import com.boogle.app.entity.Book;
 import com.boogle.app.entity.Member;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-public record BookResponse(
-        Long id,
-        String title,
-        String author,
-        String contents,
-        String category,
-        String genre,
-        String coverImageUrl,
-        Integer likeCount,
-        Double review,
-        Integer reviewCount,
-        Long memberId,
-        String memberName,
-        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime createdAt,
-        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime updatedAt,
-        boolean liked,
-        Integer myRating
-) {
+@Getter
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
+public class BookResponse {
+    private final Long id;
+    private final String title;
+    private final String author;
+    private final String contents;
+    private final String category;
+    private final String genre;
+    private final String coverImageUrl;
+    private final Integer likeCount;
+    private final Double review;
+    private final Integer reviewCount;
+    private final Long memberId;
+    private final String memberName;
+
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    private final LocalDateTime createdAt;
+
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    private final LocalDateTime updatedAt;
+
+    private final boolean liked;
+    private final Integer myRating;
+
     public static BookResponse from(Book book) {
         Member member = book.getMember();
         return new BookResponse(
