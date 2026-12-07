@@ -80,7 +80,7 @@ function ClubPage({ board, onChangeBoard, onOpenPost, onWrite }) {
       <div className="club-heading">
         <div>
           <h1>북적북적</h1>
-          <p>{popular ? '마음과 덧글이 많이 모인 이야기들이에요. 덧글로 함께 머물러 주세요.' : currentBoard?.description}</p>
+          <p>{popular ? '많은 이들이 오가다 발길을 멈춘 이야기들이에요.' : currentBoard?.description}</p>
         </div>
         {!popular && currentBoard?.active !== false && (
           <button type="button" className="btn btn-primary" onClick={onWrite}>
