@@ -2,7 +2,6 @@ package com.boogle.app.entity;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;
-import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.OnDelete;
@@ -12,7 +11,6 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "Book_Likes", uniqueConstraints = @UniqueConstraint(columnNames = {"book_id", "member_id"}))
-@Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class BookLike {
     @Id

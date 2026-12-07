@@ -13,7 +13,6 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "Book_Rating", uniqueConstraints = @UniqueConstraint(columnNames = {"book_id", "member_id"}))
-@Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class BookRating {
     @Id
@@ -29,6 +28,7 @@ public class BookRating {
     @JoinColumn(name = "member_id", nullable = false)
     private Member member;
 
+    @Getter
     @Setter
     @Column(nullable = false, check = @CheckConstraint(constraint = "rating between 1 and 5"))
     private int rating;
