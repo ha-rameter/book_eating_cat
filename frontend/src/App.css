@@ -1099,3 +1099,6 @@ h3,
 .site-brand-strong {
   font-weight: 800;
 }
+
+.site-header-actions { display: flex; align-items: center; gap: 8px; margin-left: auto;}
+.site-header-user { font-size: 0.9rem; color: #1a1a1a; }
