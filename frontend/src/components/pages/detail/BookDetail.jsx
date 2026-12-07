@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { getBook } from '../../../api.js';
 import LikeButton from './LikeButton.jsx';
 import StarRating from './StarRating.jsx';
+import BookReviews from './BookReviews.jsx';
 import './BookDetail.css';
 
 const RATING_LABELS = ['', '아쉬웠어요', '그저 그랬어요', '괜찮았어요', '좋았어요', '인생 책이에요'];
 
 // 도서 상세 화면 (API-07)
-function BookDetail({ bookId, user, onBack, onEdit, onDelete, onLike, onRate }) {
+function BookDetail({ bookId, user, onLogin, onBack, onEdit, onDelete, onLike, onRate }) {
   const [book, setBook] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -257,6 +258,8 @@ function BookDetail({ bookId, user, onBack, onEdit, onDelete, onLike, onRate }) 
           </div>
         </div>
       </div>
+
+      <BookReviews key={book.id} bookId={book.id} user={user} onLogin={onLogin} />
 
       {showDeleteModal && (
         <div

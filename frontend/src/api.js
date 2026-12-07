@@ -125,6 +125,37 @@ export async function deleteBook(id) {
   }
 }
 
+export async function getBookReviews(bookId) {
+  const res = await fetch(`${API_URL}/${bookId}/reviews`);
+  if (!res.ok) throw await readError(res, "리뷰를 불러오지 못했습니다.");
+  return res.json();
+}
+
+export async function createBookReview(bookId, content) {
+  const res = await fetch(`${API_URL}/${bookId}/reviews`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content }),
+  });
+  if (!res.ok) throw await readError(res, "리뷰를 등록하지 못했습니다.");
+  return res.json();
+}
+
+export async function updateBookReview(reviewId, content) {
+  const res = await fetch(`/reviews/${reviewId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content }),
+  });
+  if (!res.ok) throw await readError(res, "리뷰를 수정하지 못했습니다.");
+  return res.json();
+}
+
+export async function deleteBookReview(reviewId) {
+  const res = await fetch(`/reviews/${reviewId}`, { method: "DELETE" });
+  if (!res.ok) throw await readError(res, "리뷰를 삭제하지 못했습니다.");
+}
+
 // API-13 표지 후보 2장 생성, Data URL 배열로 돌려주기
 export async function generateCovers(book) {
   const { title, author, contents, category, genre } = book;

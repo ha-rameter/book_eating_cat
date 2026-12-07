@@ -260,6 +260,7 @@ function App() {
           <BookDetail
             bookId={selectedId}
             user={user}
+            onLogin={goLogin}
             onBack={goHome}
             onEdit={goEdit}
             onDelete={handleDelete}
