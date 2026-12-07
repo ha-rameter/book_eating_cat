@@ -54,7 +54,11 @@ public class PostService {
 
     @Transactional(readOnly = true)
     public PostResponse findById(Long id, Member login) {
-        return new PostResponse(getPost(id), true);
+        Post post = getPost(id);
+        if (!post.getBoard().getActive() && (login == null || !login.isAdmin())) {
+            throw new NotFoundException("이야기를 찾을 수 없어요.");
+        }
+        return new PostResponse(post, true);
     }
 
     @Transactional
