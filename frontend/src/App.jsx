@@ -11,7 +11,7 @@ import PostDetail from "./components/pages/club/PostDetail";
 import PostForm from "./components/pages/club/PostForm";
 import { createBook, deleteBook, updateBook } from "./api.js";
 
-// 북적북적 화면 주소: /club, /club/FREE, /club/story/3, /club/write
+// 북적북적 화면 주소: /club, /club/free, /club/story/3, /club/write
 function readClubPath() {
   const parts = window.location.pathname.split("/").filter((part) => part !== "");
   if (parts[0] !== "club") {
@@ -23,11 +23,11 @@ function readClubPath() {
   if (parts[1] === "write") {
     return { page: "postWrite", board: "POPULAR", postId: null };
   }
-  return { page: "club", board: parts[1] ?? "POPULAR", postId: null };
+  return { page: "club", board: parts[1] ? parts[1].toUpperCase() : "POPULAR", postId: null };
 }
 
 function makeClubPath(page, board, postId) {
-  if (page === "club") return board === "POPULAR" ? "/club" : `/club/${board}`;
+  if (page === "club") return board === "POPULAR" ? "/club" : `/club/${board.toLowerCase()}`;
   if (page === "post") return `/club/story/${postId}`;
   if (page === "postWrite") return "/club/write";
   if (page === "postEdit") return `/club/story/${postId}/edit`;
