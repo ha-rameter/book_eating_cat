@@ -7,7 +7,7 @@ import './BookDetail.css';
 const RATING_LABELS = ['', '아쉬웠어요', '그저 그랬어요', '괜찮았어요', '좋았어요', '인생 책이에요'];
 
 // 도서 상세 화면 (API-07)
-function BookDetail({ bookId, onBack, onEdit, onDelete, onLike, onRate }) {
+function BookDetail({ bookId, user, onBack, onEdit, onDelete, onLike, onRate }) {
   const [book, setBook] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -32,6 +32,10 @@ function BookDetail({ bookId, onBack, onEdit, onDelete, onLike, onRate }) {
 
         if (active) {
           setBook(data);
+          if (data.myRating) {
+            setRating(data.myRating);
+            setRated(true);
+          }
         }
       } catch (err) {
         console.error('도서 상세 불러오기 실패', err); // KJG - 개발자용은 콘솔로
@@ -59,6 +63,9 @@ function BookDetail({ bookId, onBack, onEdit, onDelete, onLike, onRate }) {
     };
   }, [bookId]);
 
+  // 등록한 본인과 관리자만 수정, 삭제 가능
+  const canManage = Boolean(user) && Boolean(book) && (user.role === 'ADMIN' || user.id === book.memberId);
+
   const formatDate = (value) => {
     if (!value) return '-';
 
@@ -75,10 +82,11 @@ function BookDetail({ bookId, onBack, onEdit, onDelete, onLike, onRate }) {
     const updatedBook = await onLike(book, nextLiked);
 
     if (!updatedBook) {
-      throw new Error('좋아요 저장 결과가 없습니다.');
+      return false;
     }
 
     setBook(updatedBook);
+    return true;
   };
 
   // KJG - 별을 누르면 고르기만 하고 저장은 하지 않음
@@ -223,25 +231,30 @@ function BookDetail({ bookId, onBack, onEdit, onDelete, onLike, onRate }) {
           <div className="detail-actions">
             <LikeButton
               key={book.id}
+              liked={book.liked}
               likeCount={book.likeCount ?? 0}
               onLike={handleLike}
             />
 
-            <button
-              type="button"
-              className="btn detail-outline"
-              onClick={() => onEdit?.(book.id, book)}
-            >
-              수정
-            </button>
+            {canManage && (
+              <>
+                <button
+                  type="button"
+                  className="btn detail-outline"
+                  onClick={() => onEdit?.(book.id, book)}
+                >
+                  수정
+                </button>
 
-            <button
-              type="button"
-              className="btn btn-danger"
-              onClick={() => setShowDeleteModal(true)}
-            >
-              삭제
-            </button>
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  onClick={() => setShowDeleteModal(true)}
+                >
+                  삭제
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>

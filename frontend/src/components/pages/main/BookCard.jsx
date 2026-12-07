@@ -83,7 +83,7 @@ function BookCard({ book, rank, keyword, onSelect, onLike }) {
       </button>
       {onLike && (
         <div className="book-card-like-slot">
-          <LikeButton likeCount={book.likeCount || 0} onLike={(liked) => onLike(book, liked)} />
+          <LikeButton liked={book.liked} likeCount={book.likeCount || 0} onLike={async (liked) => Boolean(await onLike(book, liked))} />
         </div>
       )}
     </article>
