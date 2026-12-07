@@ -4,6 +4,7 @@ import Header from "./components/layout/Header";
 import HamburgerMenu from "./components/layout/HamburgerMenu";
 import Footer from "./components/layout/Footer";
 import HomePage from "./components/pages/main/HomePage";
+import HomeHero from "./components/pages/main/HomeHero";
 import BookDetail from "./components/pages/detail/BookDetail";
 import BookForm from "./components/pages/form/BookForm";
 import ClubPage from "./components/pages/club/ClubPage";
@@ -13,7 +14,9 @@ import { createBook, deleteBook, updateBook } from "./api.js";
 
 // 북적북적 화면 주소: /club, /club/free, /club/story/3, /club/write
 function readClubPath() {
-  const parts = window.location.pathname.split("/").filter((part) => part !== "");
+  const parts = window.location.pathname
+    .split("/")
+    .filter((part) => part !== "");
   if (parts[0] !== "club") {
     return { page: "home", board: "POPULAR", postId: null };
   }
@@ -23,11 +26,16 @@ function readClubPath() {
   if (parts[1] === "write") {
     return { page: "postWrite", board: "POPULAR", postId: null };
   }
-  return { page: "club", board: parts[1] ? parts[1].toUpperCase() : "POPULAR", postId: null };
+  return {
+    page: "club",
+    board: parts[1] ? parts[1].toUpperCase() : "POPULAR",
+    postId: null,
+  };
 }
 
 function makeClubPath(page, board, postId) {
-  if (page === "club") return board === "POPULAR" ? "/club" : `/club/${board.toLowerCase()}`;
+  if (page === "club")
+    return board === "POPULAR" ? "/club" : `/club/${board.toLowerCase()}`;
   if (page === "post") return `/club/story/${postId}`;
   if (page === "postWrite") return "/club/write";
   if (page === "postEdit") return `/club/story/${postId}/edit`;
@@ -41,6 +49,8 @@ function App() {
   const [selectedId, setSelectedId] = useState(null);
   const [editingBook, setEditingBook] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [homeScrolled, setHomeScrolled] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const [clubBoard, setClubBoard] = useState(start.board);
   const [selectedPostId, setSelectedPostId] = useState(start.postId);
   const [editingPost, setEditingPost] = useState(null);
@@ -71,6 +81,35 @@ function App() {
     const timer = setTimeout(() => setNotice(null), 3000);
     return () => clearTimeout(timer);
   }, [notice]);
+
+  useEffect(() => {
+    if (page !== "home") return;
+    function updateHeader() {
+      const content = document.getElementById("main-content");
+      const header = document.querySelector(".site-header");
+      if (content && header) {
+        setHomeScrolled(
+          window.scrollY >= content.offsetTop - header.offsetHeight,
+        );
+      }
+    }
+    updateHeader();
+    window.addEventListener("scroll", updateHeader, { passive: true });
+    window.addEventListener("resize", updateHeader);
+    return () => {
+      window.removeEventListener("scroll", updateHeader);
+      window.removeEventListener("resize", updateHeader);
+    };
+  }, [page]);
+
+  useEffect(() => {
+    function updateBackToTop() {
+      setShowBackToTop(window.scrollY > 200);
+    }
+    updateBackToTop();
+    window.addEventListener("scroll", updateBackToTop, { passive: true });
+    return () => window.removeEventListener("scroll", updateBackToTop);
+  }, []);
 
   function goHome() {
     setPage("home");
@@ -124,18 +163,27 @@ function App() {
       goDetail(book.id);
       setNotice({ type: "success", text: "도서를 등록했어요." });
     } catch {
-      setNotice({ type: "error", text: "도서를 등록하지 못했어요. 다시 시도해 주세요." });
+      setNotice({
+        type: "error",
+        text: "도서를 등록하지 못했어요. 다시 시도해 주세요.",
+      });
     }
   }
   async function handleUpdate(id, changes) {
     try {
       if (Object.keys(changes).length > 0) {
-        await updateBook(id, { ...changes, updatedAt: new Date().toISOString() });
+        await updateBook(id, {
+          ...changes,
+          updatedAt: new Date().toISOString(),
+        });
       }
       goDetail(id);
       setNotice({ type: "success", text: "도서 정보를 수정했어요." });
     } catch {
-      setNotice({ type: "error", text: "도서 정보를 저장하지 못했어요. 다시 시도해 주세요." });
+      setNotice({
+        type: "error",
+        text: "도서 정보를 저장하지 못했어요. 다시 시도해 주세요.",
+      });
     }
   }
   async function handleDelete(id) {
@@ -144,7 +192,10 @@ function App() {
       goHome();
       setNotice({ type: "success", text: "도서를 삭제했어요." });
     } catch {
-      setNotice({ type: "error", text: "도서를 삭제하지 못했어요. 다시 시도해 주세요." });
+      setNotice({
+        type: "error",
+        text: "도서를 삭제하지 못했어요. 다시 시도해 주세요.",
+      });
     }
   }
 
@@ -156,18 +207,20 @@ function App() {
       likeCount: nextLikeCount,
       updatedAt: new Date().toISOString(),
     });
-    setNotice({ type: "success", text: liked ? "좋아요를 눌렀어요." : "좋아요를 취소했어요." });
+    setNotice({
+      type: "success",
+      text: liked ? "좋아요를 눌렀어요." : "좋아요를 취소했어요.",
+    });
     return updated;
   }
 
-  
-  async function handleRate(book, score) { // API-15 별점 주기
+  async function handleRate(book, score) {
+    // API-15 별점 주기
     const currentCount = Number(book.reviewCount) || 0;
     const currentAverage = Number(book.review) || 0;
 
     const nextCount = currentCount + 1;
-    const nextAverage =
-      (currentAverage * currentCount + score) / nextCount;
+    const nextAverage = (currentAverage * currentCount + score) / nextCount;
 
     const updated = await updateBook(book.id, {
       review: Math.round(nextAverage * 10) / 10,
@@ -178,9 +231,10 @@ function App() {
     return updated;
   }
 
-
   return (
-    <div className="app">
+    <div
+      className={`app${page === "home" ? " app-home" : ""}${homeScrolled && page === "home" ? " app-home-scrolled" : ""}`}
+    >
       <Header
         onMenuOpen={() => setMenuOpen(true)}
         onGoHome={() => window.location.assign("/")}
@@ -196,7 +250,8 @@ function App() {
         <div className={`notice notice-${notice.type}`}>{notice.text}</div>
       )}
 
-      <main className="main">
+      {page === "home" && <HomeHero disabled={menuOpen} />}
+      <main className="main" id="main-content" tabIndex={-1}>
         {page === "home" && (
           <HomePage
             onSelect={goDetail}
@@ -249,9 +304,17 @@ function App() {
             initialPost={editingPost}
             onSaved={(post) => {
               goPost(post.id);
-              setNotice({ type: "success", text: page === "postWrite" ? "이야기를 남겼어요." : "이야기를 고쳤어요." });
+              setNotice({
+                type: "success",
+                text:
+                  page === "postWrite"
+                    ? "이야기를 남겼어요."
+                    : "이야기를 고쳤어요.",
+              });
             }}
-            onCancel={() => (page === "postEdit" ? goPost(editingPost.id) : goClub())}
+            onCancel={() =>
+              page === "postEdit" ? goPost(editingPost.id) : goClub()
+            }
           />
         )}
 
@@ -264,6 +327,25 @@ function App() {
           />
         )}
       </main>
+
+      {showBackToTop && !menuOpen && (
+        <button
+          className="back-to-top"
+          type="button"
+          aria-label="맨 위로 가기"
+          onClick={() =>
+            window.scrollTo({
+              top: 0,
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                .matches
+                ? "instant"
+                : "smooth",
+            })
+          }
+        >
+          <span aria-hidden="true">↥</span>
+        </button>
+      )}
 
       <Footer />
     </div>
