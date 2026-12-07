@@ -17,7 +17,7 @@ export const COVER_SETTINGS = {
 
 // API-01 인기 도서 10권 (좋아요, 별점, 최신 등록순)
 export async function getPopularBooks() {
-  const res = await fetch(`${API_URL}?sort=popular&size=10`);
+  const res = await fetch(`${API_URL}/popular`);
   if (!res.ok) {
     throw await readError(res, "인기 도서를 불러오지 못했습니다.");
   }
@@ -45,7 +45,7 @@ export async function getLatestBooks(page, category, genre) {
 // API-03, 04 제목 또는 저자 검색 (좋아요 많은 순)
 export async function searchBooks(type, keyword, size = 100) {
   const field = type === "author" ? "author" : "title";
-  const res = await fetch(`${API_URL}?${field}=${encodeURIComponent(keyword)}&size=${size}`);
+  const res = await fetch(`${API_URL}/search?${field}=${encodeURIComponent(keyword)}&size=${size}`);
   if (!res.ok) {
     throw await readError(res, "검색하지 못했습니다.");
   }
