@@ -30,10 +30,13 @@ public class PostService {
     private final BookRepository bookRepository;
 
     @Transactional(readOnly = true)
-    public Page<PostResponse> findPosts(String boardCode, Integer page, Integer size, String searchType, String keyword) {
+    public Page<PostResponse> findPosts(String boardCode, Integer page, Integer size, String searchType, String keyword, Member login) {
         Board board = boardService.getBoardByCode(boardCode);
+        if (!board.getActive() && (login == null || !login.isAdmin())) {
+            throw new NotFoundException("게시판을 찾을 수 없어요.");
+        }
         String type = (searchType != null && SEARCH_TYPES.contains(searchType)) ? searchType : "title";
-        String word = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
+        String word = (keyword == null || keyword.isBlank()) ? null : escapeLike(keyword.trim());
         int pageNumber = (page == null || page < 1) ? 0 : page - 1;
         int pageSize = (size == null || size < 1) ? 10 : Math.min(size, 50);
 
@@ -51,7 +54,11 @@ public class PostService {
 
     @Transactional(readOnly = true)
     public PostResponse findById(Long id, Member login) {
-        return new PostResponse(getPost(id), true);
+        Post post = getPost(id);
+        if (!post.getBoard().getActive() && (login == null || !login.isAdmin())) {
+            throw new NotFoundException("이야기를 찾을 수 없어요.");
+        }
+        return new PostResponse(post, true);
     }
 
     @Transactional
@@ -117,18 +124,22 @@ public class PostService {
         postRepository.delete(post);
     }
 
+    private String escapeLike(String value) {
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
     private String textOrNull(String value) {
         return (value == null || value.isBlank()) ? null : value.trim();
     }
 
     private Book getBook(Long id) {
         return bookRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Book not found: id=" + id));
+                .orElseThrow(() -> new NotFoundException("도서를 찾을 수 없어요."));
     }
 
     @Transactional(readOnly = true)
     public Post getPost(Long id) {
         return postRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Post not found: id=" + id));
+                .orElseThrow(() -> new NotFoundException("이야기를 찾을 수 없어요."));
     }
 }

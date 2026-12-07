@@ -1090,3 +1090,12 @@ h3,
     word-break: keep-all;
   }
 }
+
+.site-brand-name,
+.side-menu-brand {
+  font-family: 'Nanum Myeongjo', var(--serif);
+}
+
+.site-brand-strong {
+  font-weight: 800;
+}
