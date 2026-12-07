@@ -79,9 +79,8 @@ function HamburgerMenu({ open, current, onClose, onNavigate }) {
           <button className={`side-menu-link${current === 'register' ? ' is-current' : ''}`} type="button" aria-current={current === 'register' ? 'page' : undefined} onClick={() => navigate('register')}>
             새 도서 등록
           </button>
-          <button className="side-menu-link side-menu-link-soon" type="button" disabled>
-            <span>독서 클럽</span>
-            <span className="side-menu-soon-badge">준비 중</span>
+          <button className={`side-menu-link${current === 'club' ? ' is-current' : ''}`} type="button" aria-current={current === 'club' ? 'page' : undefined} onClick={() => navigate('club')}>
+            북적북적
           </button>
           <button className="side-menu-link" type="button" onClick={openHelp}>이용 안내</button>
         </nav>

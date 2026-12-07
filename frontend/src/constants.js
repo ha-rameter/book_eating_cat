@@ -33,3 +33,5 @@ export const LIMITS = {
   author: { label: '저자', obj: '저자를', topic: '저자는', min: 1, max: 20 },
   contents: { label: '내용', obj: '내용을', topic: '내용은', min: 10, max: 2000 },
 };
+
+export const POST_CATEGORIES = ['수다', '물음', '나눔', '감상'];

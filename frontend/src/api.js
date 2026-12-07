@@ -138,3 +138,86 @@ export async function generateCovers(book) {
   }
   return data.images;
 }
+
+// 북적북적 게시판, 게시글 API (스프링 백엔드 8080)
+// 서버가 보내 준 message가 있으면 그 문구를 에러로 던진다
+async function readError(res, fallbackMessage) {
+  const data = await res.json().catch(() => null);
+  return new Error(data?.message || fallbackMessage);
+}
+
+// BOARD-01 게시판 목록
+export async function getBoards() {
+  const res = await fetch("/boards");
+  if (!res.ok) {
+    throw await readError(res, "게시판 목록을 불러오지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// POST-01 이야기 목록 (알림말 먼저, 최신순), X-Total-Count로 전체 수
+export async function getPosts(boardCode, page, searchType, keyword) {
+  let url = `/posts?board=${boardCode}&page=${page}&size=10`;
+  if (keyword) {
+    url = url + `&searchType=${searchType}&keyword=${encodeURIComponent(keyword)}`;
+  }
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw await readError(res, "이야기를 불러오지 못했습니다.");
+  }
+  const posts = await res.json();
+  const total = Number(res.headers.get("X-Total-Count"));
+  return { posts: posts, total: total };
+}
+
+// POST-02 북적이는 이야기
+export async function getPopularPosts() {
+  const res = await fetch("/posts/popular?size=10");
+  if (!res.ok) {
+    throw await readError(res, "북적이는 이야기를 불러오지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// POST-03 이야기 상세
+export async function getPost(id) {
+  const res = await fetch(`/posts/${id}`);
+  if (!res.ok) {
+    throw await readError(res, "이야기를 불러오지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// POST-04 이야기 남기기
+export async function createPost(post) {
+  const res = await fetch("/posts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(post),
+  });
+  if (!res.ok) {
+    throw await readError(res, "이야기를 저장하지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// POST-05 이야기 고치기
+export async function updatePost(id, changes) {
+  const res = await fetch(`/posts/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes),
+  });
+  if (!res.ok) {
+    throw await readError(res, "이야기를 고치지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// POST-06 이야기 지우기
+export async function deletePost(id) {
+  const res = await fetch(`/posts/${id}`, { method: "DELETE" });
+  if (!res.ok) {
+    throw await readError(res, "이야기를 지우지 못했습니다.");
+  }
+}

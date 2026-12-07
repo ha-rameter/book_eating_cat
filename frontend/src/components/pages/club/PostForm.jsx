@@ -1,0 +1,209 @@
+import { useEffect, useState } from 'react';
+import { createPost, getBoards, searchBooks, updatePost } from '../../../api.js';
+import { POST_CATEGORIES } from '../../../constants';
+import './Club.css';
+
+const TITLE_MAX = 200;
+const CONTENT_MAX = 5000;
+
+// 게시글 작성, 수정 (POST-04, 05). 도서 추천, 독후감처럼 도서가 필요한 게시판은 도서 선택 필수
+function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel }) {
+  const editing = mode === 'edit';
+  const [boards, setBoards] = useState([]);
+  const [boardId, setBoardId] = useState(initialPost?.boardId ?? null);
+  const [title, setTitle] = useState(initialPost?.title ?? '');
+  const [content, setContent] = useState(initialPost?.content ?? '');
+  const [notice, setNotice] = useState(initialPost?.notice ?? false);
+  const [category, setCategory] = useState(initialPost?.category ?? '');
+  const [book, setBook] = useState(initialPost?.bookId ? { id: initialPost.bookId, title: initialPost.bookTitle } : null);
+  const [bookKeyword, setBookKeyword] = useState('');
+  const [bookResults, setBookResults] = useState(null);
+  const [showErrors, setShowErrors] = useState(false);
+  const [serverError, setServerError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    getBoards()
+      .then((data) => {
+        const usable = data.filter((item) => item.active || item.id === initialPost?.boardId);
+        setBoards(usable);
+        if (!editing) {
+          const preferred = usable.find((item) => item.code === defaultBoard) ?? usable[0];
+          setBoardId(preferred?.id ?? null);
+        }
+      })
+      .catch(() => setServerError('게시판 목록을 불러오지 못했어요.'));
+  }, []);
+
+  const board = boards.find((item) => item.id === boardId);
+  const isAdmin = user?.role === 'ADMIN';
+
+  const errors = {};
+  if (!title.trim()) errors.title = '제목을 입력해 주세요.';
+  if (!content.trim()) errors.content = '본문을 입력해 주세요.';
+  if (board?.bookRequired && !book) errors.book = '어떤 도서에 대한 이야기인지 골라 주세요.';
+
+  async function handleBookSearch() {
+    if (!bookKeyword.trim()) return;
+    try {
+      setBookResults(await searchBooks('title', bookKeyword.trim()));
+    } catch (err) {
+      setServerError(err.message);
+    }
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setShowErrors(true);
+    if (Object.keys(errors).length > 0 || submitting) return;
+
+    setSubmitting(true);
+    setServerError('');
+    try {
+      let saved;
+      if (editing) {
+        const changes = { title: title.trim(), content: content.trim(), category };
+        if (book && book.id !== initialPost.bookId) changes.bookId = book.id;
+        if (isAdmin && notice !== initialPost.notice) changes.notice = notice;
+        saved = await updatePost(initialPost.id, changes);
+      } else {
+        saved = await createPost({
+          boardId,
+          bookId: book?.id ?? null,
+          category,
+          title: title.trim(),
+          content: content.trim(),
+          notice: isAdmin ? notice : false,
+        });
+      }
+      onSaved(saved);
+    } catch (err) {
+      setServerError(err.message);
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form className="post-form" onSubmit={handleSubmit} noValidate>
+      <h1>{editing ? '이야기 고치기' : '이야기 남기기'}</h1>
+
+      <div className="post-form-field">
+        <label htmlFor="post-board">게시판</label>
+        <select
+          id="post-board"
+          className="input"
+          value={boardId ?? ''}
+          onChange={(event) => setBoardId(Number(event.target.value))}
+          disabled={editing}
+        >
+          {boards.map((item) => (
+            <option key={item.id} value={item.id}>{item.name}</option>
+          ))}
+        </select>
+      </div>
+
+      {board?.bookRequired && (
+        <div className="post-form-field">
+          <label htmlFor="post-book">
+            도서 <span className="book-form-required">(필수)</span>
+          </label>
+          {book && (
+            <p className="post-form-book">
+              선택한 도서 <strong>{book.title}</strong>
+              <button type="button" className="post-form-relink" onClick={() => setBook(null)}>다시 고르기</button>
+            </p>
+          )}
+          {!book && (
+            <>
+              <div className="search-row">
+                <input
+                  id="post-book"
+                  className={showErrors && errors.book ? 'input input-error' : 'input'}
+                  value={bookKeyword}
+                  onChange={(event) => setBookKeyword(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      handleBookSearch();
+                    }
+                  }}
+                  placeholder="도서 제목으로 찾기"
+                />
+                <button type="button" className="btn" onClick={handleBookSearch}>찾기</button>
+              </div>
+              {bookResults && bookResults.length === 0 && <small className="post-form-hint">찾는 도서가 없어요.</small>}
+              {bookResults && bookResults.length > 0 && (
+                <ul className="post-form-book-results">
+                  {bookResults.map((item) => (
+                    <li key={item.id}>
+                      <button type="button" onClick={() => setBook({ id: item.id, title: item.title })}>
+                        <strong>{item.title}</strong> <span>{item.author}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {showErrors && errors.book && <small className="auth-error">{errors.book}</small>}
+            </>
+          )}
+        </div>
+      )}
+
+      <div className="post-form-field">
+        <label htmlFor="post-category">말머리 <span className="post-form-hint">(선택)</span></label>
+        <select id="post-category" className="input" value={category} onChange={(event) => setCategory(event.target.value)}>
+          <option value="">없음</option>
+          {POST_CATEGORIES.map((item) => (
+            <option key={item} value={item}>{item}</option>
+          ))}
+        </select>
+      </div>
+
+      <div className="post-form-field">
+        <label htmlFor="post-title">제목</label>
+        <input
+          id="post-title"
+          className={showErrors && errors.title ? 'input input-error' : 'input'}
+          value={title}
+          maxLength={TITLE_MAX}
+          onChange={(event) => setTitle(event.target.value)}
+        />
+        {showErrors && errors.title && <small className="auth-error">{errors.title}</small>}
+      </div>
+
+      <div className="post-form-field">
+        <label htmlFor="post-content">본문</label>
+        <textarea
+          id="post-content"
+          className={showErrors && errors.content ? 'input input-error' : 'input'}
+          rows={10}
+          value={content}
+          maxLength={CONTENT_MAX}
+          onChange={(event) => setContent(event.target.value)}
+        />
+        <div className="post-form-footer">
+          {showErrors && errors.content ? <small className="auth-error">{errors.content}</small> : <span />}
+          <small>{content.length} / {CONTENT_MAX}자</small>
+        </div>
+      </div>
+
+      {isAdmin && (
+        <label className="post-form-notice">
+          <input type="checkbox" checked={notice} onChange={(event) => setNotice(event.target.checked)} />
+          알림말로 올리기 (게시판 맨 위에 고정)
+        </label>
+      )}
+
+      {serverError && <p className="auth-server-error" role="alert">{serverError}</p>}
+
+      <div className="post-form-actions">
+        <button type="button" className="btn" onClick={onCancel}>취소</button>
+        <button type="submit" className="btn btn-primary" disabled={submitting}>
+          {submitting ? '저장 중...' : editing ? '고친 내용 저장' : '남기기'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export default PostForm;

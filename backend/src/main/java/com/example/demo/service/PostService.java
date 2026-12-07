@@ -63,7 +63,7 @@ public class PostService {
 
         boolean notice = Boolean.TRUE.equals(request.getNotice());
         if (notice && !login.isAdmin()) {
-            throw new ForbiddenException("공지글은 관리자만 작성할 수 있어요.");
+            throw new ForbiddenException("알림말은 관리자만 작성할 수 있어요.");
         }
         if (board.getBookRequired() && request.getBookId() == null) {
             throw new BadRequestException("어떤 도서에 대한 글인지 선택해 주세요.");
@@ -87,7 +87,7 @@ public class PostService {
         Post post = getPost(id);
         AuthService.checkOwner(post.getMember(), login);
         if ((post.getNotice() || request.getNotice() != null) && !login.isAdmin()) {
-            throw new ForbiddenException("공지글은 관리자만 수정할 수 있어요.");
+            throw new ForbiddenException("알림말은 관리자만 수정할 수 있어요.");
         }
 
         if (request.getTitle() != null) {
