@@ -6,14 +6,20 @@ import Footer from "./components/layout/Footer";
 import HomePage from "./components/pages/main/HomePage";
 import BookDetail from "./components/pages/detail/BookDetail";
 import BookForm from "./components/pages/form/BookForm";
+import ClubPage from "./components/pages/club/ClubPage";
+import PostDetail from "./components/pages/club/PostDetail";
+import PostForm from "./components/pages/club/PostForm";
 import { createBook, deleteBook, updateBook } from "./api.js";
 
 function App() {
-  // 화면 전환: home, detail, register, edit
+  // 화면 전환: home, detail, register, edit, club, post, postWrite, postEdit
   const [page, setPage] = useState("home");
   const [selectedId, setSelectedId] = useState(null);
   const [editingBook, setEditingBook] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [clubBoard, setClubBoard] = useState("POPULAR");
+  const [selectedPostId, setSelectedPostId] = useState(null);
+  const [editingPost, setEditingPost] = useState(null);
   // 성공, 실패 알림 { type: 'success' 또는 'error', text }
   const [notice, setNotice] = useState(null);
 
@@ -45,6 +51,27 @@ function App() {
     setSelectedId(id);
     setEditingBook(book);
     setPage("edit");
+  }
+
+  function goClub(board) {
+    if (board) setClubBoard(board);
+    setSelectedPostId(null);
+    setPage("club");
+  }
+
+  function goPost(id) {
+    setSelectedPostId(id);
+    setPage("post");
+  }
+
+  function goPostWrite() {
+    setEditingPost(null);
+    setPage("postWrite");
+  }
+
+  function goPostEdit(post) {
+    setEditingPost(post);
+    setPage("postEdit");
   }
 
   // 처리 함수 자리 (API 설계서 번호)
@@ -148,6 +175,41 @@ function App() {
 
         {page === "register" && (
           <BookForm mode="register" onSubmit={handleCreate} onCancel={goHome} />
+        )}
+
+        {page === "club" && (
+          <ClubPage
+            board={clubBoard}
+            onChangeBoard={goClub}
+            onOpenPost={goPost}
+            onWrite={goPostWrite}
+          />
+        )}
+
+        {page === "post" && (
+          <PostDetail
+            postId={selectedPostId}
+            onBack={() => goClub()}
+            onEdit={goPostEdit}
+            onDeleted={() => {
+              goClub();
+              setNotice({ type: "success", text: "이야기를 지웠어요." });
+            }}
+            onError={(text) => setNotice({ type: "error", text })}
+          />
+        )}
+
+        {(page === "postWrite" || page === "postEdit") && (
+          <PostForm
+            mode={page === "postWrite" ? "create" : "edit"}
+            defaultBoard={clubBoard}
+            initialPost={editingPost}
+            onSaved={(post) => {
+              goPost(post.id);
+              setNotice({ type: "success", text: page === "postWrite" ? "이야기를 남겼어요." : "이야기를 고쳤어요." });
+            }}
+            onCancel={() => (page === "postEdit" ? goPost(editingPost.id) : goClub())}
+          />
         )}
 
         {page === "edit" && (
