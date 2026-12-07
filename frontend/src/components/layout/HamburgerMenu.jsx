@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { GITHUB_URL, SERVICE_NAME } from '../../constants';
+import { SERVICE_NAME } from '../../constants';
 import ServiceGuideModal from './ServiceGuideModal';
 
 function HamburgerMenu({ open, current, onClose, onNavigate }) {
@@ -84,9 +84,6 @@ function HamburgerMenu({ open, current, onClose, onNavigate }) {
           </button>
           <button className="side-menu-link" type="button" onClick={openHelp}>이용 안내</button>
         </nav>
-        <a className="side-menu-github" href={GITHUB_URL} target="_blank" rel="noopener noreferrer" onClick={onClose}>
-          GitHub 저장소 <span aria-hidden="true">↗</span>
-        </a>
       </aside>
     </div>
     {helpOpen && <ServiceGuideModal onClose={() => setHelpOpen(false)} />}
