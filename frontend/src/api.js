@@ -17,7 +17,7 @@ export const COVER_SETTINGS = {
 
 // API-01 인기 도서 10권 (좋아요, 별점, 최신 등록순)
 export async function getPopularBooks() {
-  const res = await fetch(`${API_URL}?sort=popular&size=10`);
+  const res = await fetch(`${API_URL}/popular`);
   if (!res.ok) {
     throw await readError(res, "인기 도서를 불러오지 못했습니다.");
   }
@@ -45,7 +45,7 @@ export async function getLatestBooks(page, category, genre) {
 // API-03, 04 제목 또는 저자 검색 (좋아요 많은 순)
 export async function searchBooks(type, keyword, size = 100) {
   const field = type === "author" ? "author" : "title";
-  const res = await fetch(`${API_URL}?${field}=${encodeURIComponent(keyword)}&size=${size}`);
+  const res = await fetch(`${API_URL}/search?${field}=${encodeURIComponent(keyword)}&size=${size}`);
   if (!res.ok) {
     throw await readError(res, "검색하지 못했습니다.");
   }
@@ -96,7 +96,7 @@ export async function likeBook(id, liked) {
   return await res.json();
 }
 
-// API-15 별점 주기 (로그인 필요, 한 사람당 한 번)
+// 내 별점 등록·변경
 export async function rateBook(id, rating) {
   const res = await fetch(`${API_URL}/${id}/rating`, {
     method: "PUT",
@@ -109,12 +109,51 @@ export async function rateBook(id, rating) {
   return await res.json();
 }
 
+export async function removeBookRating(id) {
+  const res = await fetch(`${API_URL}/${id}/rating`, { method: "DELETE" });
+  if (!res.ok) {
+    throw await readError(res, "별점을 취소하지 못했습니다.");
+  }
+  return await res.json();
+}
+
 // API-11 삭제 (등록한 본인, 관리자)
 export async function deleteBook(id) {
   const res = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
   if (!res.ok) {
     throw await readError(res, "도서 삭제에 실패했습니다.");
   }
+}
+
+export async function getBookReviews(bookId) {
+  const res = await fetch(`${API_URL}/${bookId}/reviews`);
+  if (!res.ok) throw await readError(res, "리뷰를 불러오지 못했습니다.");
+  return res.json();
+}
+
+export async function createBookReview(bookId, content) {
+  const res = await fetch(`${API_URL}/${bookId}/reviews`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content }),
+  });
+  if (!res.ok) throw await readError(res, "리뷰를 등록하지 못했습니다.");
+  return res.json();
+}
+
+export async function updateBookReview(reviewId, content) {
+  const res = await fetch(`/reviews/${reviewId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content }),
+  });
+  if (!res.ok) throw await readError(res, "리뷰를 수정하지 못했습니다.");
+  return res.json();
+}
+
+export async function deleteBookReview(reviewId) {
+  const res = await fetch(`/reviews/${reviewId}`, { method: "DELETE" });
+  if (!res.ok) throw await readError(res, "리뷰를 삭제하지 못했습니다.");
 }
 
 // API-13 표지 후보 2장 생성, Data URL 배열로 돌려주기

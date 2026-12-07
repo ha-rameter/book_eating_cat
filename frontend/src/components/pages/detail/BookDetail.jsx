@@ -2,17 +2,17 @@ import { useEffect, useState } from 'react';
 import { getBook } from '../../../api.js';
 import LikeButton from './LikeButton.jsx';
 import StarRating from './StarRating.jsx';
+import BookReviews from './BookReviews.jsx';
 import './BookDetail.css';
 
 const RATING_LABELS = ['', '아쉬웠어요', '그저 그랬어요', '괜찮았어요', '좋았어요', '인생 책이에요'];
 
 // 도서 상세 화면 (API-07)
-function BookDetail({ bookId, user, onBack, onEdit, onDelete, onLike, onRate }) {
+function BookDetail({ bookId, user, onLogin, onBack, onEdit, onDelete, onLike, onRate }) {
   const [book, setBook] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [rating, setRating] = useState(0);
-  const [rated, setRated] = useState(false); // KJG - 별점을 이미 줬는지
+  const [selectedRating, setSelectedRating] = useState(null);
   const [rateSaving, setRateSaving] = useState(false); // KJG - 별점 저장 중
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
@@ -23,8 +23,7 @@ function BookDetail({ bookId, user, onBack, onEdit, onDelete, onLike, onRate }) 
       setLoading(true);
       setError('');
       setBook(null);
-      setRating(0);
-      setRated(false); // KJG - 별점 주었는지 확인
+      setSelectedRating(null);
       setShowDeleteModal(false);
 
       try {
@@ -32,10 +31,6 @@ function BookDetail({ bookId, user, onBack, onEdit, onDelete, onLike, onRate }) 
 
         if (active) {
           setBook(data);
-          if (data.myRating) {
-            setRating(data.myRating);
-            setRated(true);
-          }
         }
       } catch (err) {
         console.error('도서 상세 불러오기 실패', err); // KJG - 개발자용은 콘솔로
@@ -85,26 +80,18 @@ function BookDetail({ bookId, user, onBack, onEdit, onDelete, onLike, onRate }) 
       return false;
     }
 
-    setBook(updatedBook);
+    setBook(current => ({ ...current, liked: updatedBook.liked, likeCount: updatedBook.likeCount }));
     return true;
   };
 
-  // KJG - 별을 누르면 고르기만 하고 저장은 하지 않음
-  const handleRating = (score) => {
-    if (rated) return;
-    setRating(score);
-  };
-
-  // KJG - 별점 주기 버튼을 눌렀을 때 한 번만 저장하고, 새 평균으로 화면 갱신
-  const handleRateSubmit = async () => {
-    if (!book || !onRate || rating === 0 || rated) return;
-
+  // 취소는 null을 보내고, 성공하면 서버가 돌려준 내 점수와 집계를 함께 반영한다.
+  const handleRateSubmit = async (score) => {
     setRateSaving(true);
     try {
-      const updatedBook = await onRate(book, rating);
-      if (updatedBook) {
-        setBook(updatedBook);
-        setRated(true);
+      const result = await onRate(book.id, score);
+      if (result) {
+        setBook(current => ({ ...current, ...result }));
+        setSelectedRating(null);
       }
     } finally {
       setRateSaving(false);
@@ -135,6 +122,9 @@ function BookDetail({ bookId, user, onBack, onEdit, onDelete, onLike, onRate }) 
   if (!book) {
     return <div className="detail">도서 정보가 없습니다.</div>;
   }
+
+  const hasRating = book.myRating != null;
+  const rating = selectedRating ?? book.myRating ?? 0;
 
   return (
     <div className="detail">
@@ -205,26 +195,36 @@ function BookDetail({ bookId, user, onBack, onEdit, onDelete, onLike, onRate }) 
 
             <StarRating
               value={rating}
-              onChange={handleRating}
+              onChange={setSelectedRating}
+              disabled={rateSaving}
             />
-{/* KJG - 별점 추가 */}
             <div className="rating-row">
               <span className="rating-message">
-                {rated
-                  ? `${RATING_LABELS[rating]}, 남겨 주신 마음 고마워요`
-                  : rating === 0
-                    ? '별을 눌러 마음을 남겨 주세요'
-                    : `${rating}점, ${RATING_LABELS[rating]}`}
+                {rating === 0
+                  ? '별을 눌러 마음을 남겨 주세요'
+                  : `${rating === book.myRating ? '내 별점' : '선택한 별점'} ${rating}점, ${RATING_LABELS[rating]}`}
               </span>
 
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleRateSubmit}
-                disabled={rating === 0 || rated || rateSaving}
-              >
-                {rated ? '평가 완료' : rateSaving ? '저장 중...' : '별점 주기'}
-              </button>
+              <div className="detail-actions">
+                {hasRating && (
+                  <button
+                    type="button"
+                    className="btn detail-outline"
+                    onClick={() => handleRateSubmit(null)}
+                    disabled={rateSaving}
+                  >
+                    별점 취소
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => handleRateSubmit(rating)}
+                  disabled={rateSaving || rating === 0 || rating === book.myRating}
+                >
+                  {rateSaving ? '처리 중...' : hasRating ? '별점 바꾸기' : '별점 주기'}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -258,6 +258,8 @@ function BookDetail({ bookId, user, onBack, onEdit, onDelete, onLike, onRate }) 
           </div>
         </div>
       </div>
+
+      <BookReviews key={book.id} bookId={book.id} user={user} onLogin={onLogin} />
 
       {showDeleteModal && (
         <div
