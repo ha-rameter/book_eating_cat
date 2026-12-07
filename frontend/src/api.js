@@ -96,7 +96,7 @@ export async function likeBook(id, liked) {
   return await res.json();
 }
 
-// API-15 별점 주기 (로그인 필요, 한 사람당 한 번)
+// 내 별점 등록·변경
 export async function rateBook(id, rating) {
   const res = await fetch(`${API_URL}/${id}/rating`, {
     method: "PUT",
@@ -105,6 +105,14 @@ export async function rateBook(id, rating) {
   });
   if (!res.ok) {
     throw await readError(res, "별점을 저장하지 못했습니다.");
+  }
+  return await res.json();
+}
+
+export async function removeBookRating(id) {
+  const res = await fetch(`${API_URL}/${id}/rating`, { method: "DELETE" });
+  if (!res.ok) {
+    throw await readError(res, "별점을 취소하지 못했습니다.");
   }
   return await res.json();
 }

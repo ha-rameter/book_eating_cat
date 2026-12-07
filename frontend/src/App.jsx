@@ -9,7 +9,7 @@ import BookForm from "./components/pages/form/BookForm";
 import ClubPage from "./components/pages/club/ClubPage";
 import PostDetail from "./components/pages/club/PostDetail";
 import PostForm from "./components/pages/club/PostForm";
-import { createBook, deleteBook, likeBook, rateBook, updateBook } from "./api.js";
+import { createBook, deleteBook, likeBook, rateBook, removeBookRating, updateBook } from "./api.js";
 import LoginPage from "./components/pages/auth/LoginPage";
 import { getMe, logout } from "./authApi";
 
@@ -200,15 +200,15 @@ function App() {
     }
   }
 
-  async function handleRate(book, score) { // API-15 별점 주기
+  async function handleRate(bookId, score) {
     if (!user) {
       needLogin("로그인이 필요해요. 로그인한 뒤 별점을 남길 수 있어요.");
       return null;
     }
     try {
-      const result = await rateBook(book.id, score);
-      setNotice({ type: "success", text: "별점을 남겼어요." });
-      return { ...book, review: result.review, reviewCount: result.reviewCount, myRating: result.myRating };
+      const result = score === null ? await removeBookRating(bookId) : await rateBook(bookId, score);
+      setNotice({ type: "success", text: score === null ? "별점을 취소했어요." : "별점을 저장했어요." });
+      return result;
     } catch (err) {
       setNotice({ type: "error", text: err.message });
       return null;
