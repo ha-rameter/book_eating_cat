@@ -32,7 +32,7 @@ public class BoardService {
             throw new BadRequestException("게시판 코드와 이름은 필수입니다.");
         }
         if (boardRepository.existsByCode(request.getCode())) {
-            throw new DuplicateException("Board code already exists: " + request.getCode());
+            throw new DuplicateException("이미 있는 게시판 코드예요.");
         }
 
         Board board = new Board();
@@ -46,7 +46,7 @@ public class BoardService {
         Board board = getBoard(id);
         if (request.getCode() != null && !request.getCode().equals(board.getCode())) {
             if (boardRepository.existsByCode(request.getCode())) {
-                throw new DuplicateException("Board code already exists: " + request.getCode());
+                throw new DuplicateException("이미 있는 게시판 코드예요.");
             }
             board.setCode(request.getCode());
         }
@@ -57,13 +57,13 @@ public class BoardService {
     @Transactional(readOnly = true)
     public Board getBoard(Long id) {
         return boardRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Board not found: id=" + id));
+                .orElseThrow(() -> new NotFoundException("게시판을 찾을 수 없어요."));
     }
 
     @Transactional(readOnly = true)
     public Board getBoardByCode(String code) {
         return boardRepository.findByCode(code)
-                .orElseThrow(() -> new NotFoundException("Board not found: code=" + code));
+                .orElseThrow(() -> new NotFoundException("게시판을 찾을 수 없어요."));
     }
 
     private void apply(Board board, BoardRequest request) {

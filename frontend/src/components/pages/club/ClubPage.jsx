@@ -25,6 +25,7 @@ function ClubPage({ board, onChangeBoard, onOpenPost, onWrite }) {
   const [searchType, setSearchType] = useState('title');
   const [input, setInput] = useState('');
   const [keyword, setKeyword] = useState('');
+  const [searchedType, setSearchedType] = useState('title');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -40,6 +41,7 @@ function ClubPage({ board, onChangeBoard, onOpenPost, onWrite }) {
     setInput('');
     setKeyword('');
     setSearchType('title');
+    setSearchedType('title');
   }, [board]);
 
   useEffect(() => {
@@ -49,7 +51,7 @@ function ClubPage({ board, onChangeBoard, onOpenPost, onWrite }) {
 
     const load = popular
       ? getPopularPosts().then((data) => ({ posts: data, total: data.length }))
-      : getPosts(board, page, searchType, keyword);
+      : getPosts(board, page, searchedType, keyword);
 
     load
       .then((data) => {
@@ -63,11 +65,12 @@ function ClubPage({ board, onChangeBoard, onOpenPost, onWrite }) {
     return () => {
       active = false;
     };
-  }, [board, page, keyword, popular]);
+  }, [board, page, keyword, searchedType, popular]);
 
   function handleSearch(event) {
     event.preventDefault();
     setPage(1);
+    setSearchedType(searchType);
     setKeyword(input.trim());
   }
 
