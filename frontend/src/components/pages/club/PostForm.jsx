@@ -43,14 +43,24 @@ function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel }) 
   if (!content.trim()) errors.content = '본문을 입력해 주세요.';
   if (board?.bookRequired && !book) errors.book = '어떤 도서에 대한 이야기인지 골라 주세요.';
 
-  async function handleBookSearch() {
-    if (!bookKeyword.trim()) return;
-    try {
-      setBookResults(await searchBooks('title', bookKeyword.trim()));
-    } catch (err) {
-      setServerError(err.message);
+  // 도서 제목을 입력하면 잠깐 기다렸다가 자동으로 찾기
+  useEffect(() => {
+    const keyword = bookKeyword.trim();
+    if (!keyword) {
+      setBookResults(null);
+      return undefined;
     }
-  }
+    let active = true;
+    const timer = setTimeout(() => {
+      searchBooks('title', keyword)
+        .then((data) => active && setBookResults(data))
+        .catch((err) => active && setServerError(err.message));
+    }, 300);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [bookKeyword]);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -115,22 +125,19 @@ function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel }) 
           )}
           {!book && (
             <>
-              <div className="search-row">
-                <input
-                  id="post-book"
-                  className={showErrors && errors.book ? 'input input-error' : 'input'}
-                  value={bookKeyword}
-                  onChange={(event) => setBookKeyword(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault();
-                      handleBookSearch();
-                    }
-                  }}
-                  placeholder="도서 제목으로 찾기"
-                />
-                <button type="button" className="btn" onClick={handleBookSearch}>찾기</button>
-              </div>
+              <input
+                id="post-book"
+                className={showErrors && errors.book ? 'input input-error' : 'input'}
+                value={bookKeyword}
+                onChange={(event) => setBookKeyword(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                  }
+                }}
+                placeholder="도서 제목 일부만 입력해도 찾아 드려요"
+                autoComplete="off"
+              />
               {bookResults && bookResults.length === 0 && <small className="post-form-hint">찾는 도서가 없어요.</small>}
               {bookResults && bookResults.length > 0 && (
                 <ul className="post-form-book-results">
