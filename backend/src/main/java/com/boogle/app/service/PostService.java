@@ -32,7 +32,7 @@ public class PostService {
     @Transactional(readOnly = true)
     public Page<PostResponse> findPosts(String boardCode, Integer page, Integer size, String searchType, String keyword) {
         Board board = boardService.getBoardByCode(boardCode);
-        String type = SEARCH_TYPES.contains(searchType) ? searchType : "title";
+        String type = (searchType != null && SEARCH_TYPES.contains(searchType)) ? searchType : "title";
         String word = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
         int pageNumber = (page == null || page < 1) ? 0 : page - 1;
         int pageSize = (size == null || size < 1) ? 10 : Math.min(size, 50);
