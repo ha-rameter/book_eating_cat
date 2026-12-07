@@ -15,20 +15,18 @@ export const COVER_SETTINGS = {
 // 아래 함수는 API 설계서 번호대로 채우기
 // fetch는 404, 500에도 에러를 던지지 않으니 res.ok 확인 후 throw
 
-// API-01 인기 도서 10권
+// API-01 인기 도서 10권 (좋아요, 별점, 최신 등록순)
 export async function getPopularBooks() {
-  const res = await fetch(
-    `${API_URL}?_sort=likeCount,review,createdAt&_order=desc,desc,desc&_limit=10`,
-  );
+  const res = await fetch(`${API_URL}?sort=popular&size=10`);
   if (!res.ok) {
-    throw new Error("인기 도서를 불러오지 못했습니다.");
+    throw await readError(res, "인기 도서를 불러오지 못했습니다.");
   }
   return await res.json();
 }
 
 // API-02, 05, 06 최신 등록순 5권씩 (구분, 장르 조건), X-Total-Count로 전체 권수
 export async function getLatestBooks(page, category, genre) {
-  let url = `${API_URL}?_sort=createdAt&_order=desc&_page=${page}&_limit=5`;
+  let url = `${API_URL}?page=${page}&size=5`;
   if (category !== "") {
     url = url + `&category=${encodeURIComponent(category)}`;
   }
@@ -37,82 +35,85 @@ export async function getLatestBooks(page, category, genre) {
   }
   const res = await fetch(url);
   if (!res.ok) {
-    throw new Error("도서 목록을 불러오지 못했습니다.");
+    throw await readError(res, "도서 목록을 불러오지 못했습니다.");
   }
   const books = await res.json();
   const total = Number(res.headers.get("X-Total-Count"));
   return { books: books, total: total };
 }
 
-// API-03, 04 제목 또는 저자 검색
-export async function searchBooks(type, keyword) {
-  const field = type === "author" ? "author_like" : "title_like";
-  const res = await fetch(
-    `${API_URL}?${field}=${encodeURIComponent(keyword)}&_sort=likeCount,createdAt&_order=desc,desc`,
-  );
+// API-03, 04 제목 또는 저자 검색 (좋아요 많은 순)
+export async function searchBooks(type, keyword, size = 100) {
+  const field = type === "author" ? "author" : "title";
+  const res = await fetch(`${API_URL}?${field}=${encodeURIComponent(keyword)}&size=${size}`);
   if (!res.ok) {
-    throw new Error("검색하지 못했습니다.");
+    throw await readError(res, "검색하지 못했습니다.");
   }
   return await res.json();
 }
 
 // API-07 상세
 export async function getBook(id) {
-  const response = await fetch(`${API_URL}/${id}`);
-
-  if (!response.ok) {
-    throw new Error("도서 정보를 불러오지 못했습니다.");
-  }
-
-  return await response.json();
-}
-
-// API-08 등록
-export async function createBook(book) {
-  const now = new Date().toISOString();
-  const res = await fetch(API_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      ...book,
-      likeCount: 0,
-      review: 0,
-      reviewCount: 0,
-      createdAt: now,
-      updatedAt: now,
-    }),
-  });
-
+  const res = await fetch(`${API_URL}/${id}`);
   if (!res.ok) {
-    throw new Error("도서 등록에 실패했습니다.");
+    throw await readError(res, "도서 정보를 불러오지 못했습니다.");
   }
-
-  return res.json();
-}
-
-// API-09 수정, API-10 좋아요, API-15 별점 주기 (바뀐 필드만 PATCH)
-export async function updateBook(id, changes) {
-  const res = await fetch(`${API_URL}/${id}`, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(changes),
-  });
-
-  if (!res.ok) {
-    throw new Error("도서 정보 수정에 실패했습니다.");
-  }
-
   return await res.json();
 }
 
-// API-11 삭제
+// API-08 등록 (로그인 필요)
+export async function createBook(book) {
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(book),
+  });
+  if (!res.ok) {
+    throw await readError(res, "도서 등록에 실패했습니다.");
+  }
+  return await res.json();
+}
+
+// API-09 수정 (등록한 본인, 관리자), 바뀐 필드만 PATCH
+export async function updateBook(id, changes) {
+  const res = await fetch(`${API_URL}/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes),
+  });
+  if (!res.ok) {
+    throw await readError(res, "도서 정보 수정에 실패했습니다.");
+  }
+  return await res.json();
+}
+
+// API-10 좋아요, 취소 (로그인 필요)
+export async function likeBook(id, liked) {
+  const res = await fetch(`${API_URL}/${id}/likes`, { method: liked ? "POST" : "DELETE" });
+  if (!res.ok) {
+    throw await readError(res, "좋아요를 저장하지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// API-15 별점 주기 (로그인 필요, 한 사람당 한 번)
+export async function rateBook(id, rating) {
+  const res = await fetch(`${API_URL}/${id}/rating`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rating }),
+  });
+  if (!res.ok) {
+    throw await readError(res, "별점을 저장하지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// API-11 삭제 (등록한 본인, 관리자)
 export async function deleteBook(id) {
   const res = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
-
-  if (!res.ok && res.status !== 404) {
-    throw new Error("도서 삭제에 실패했습니다.");
+  if (!res.ok) {
+    throw await readError(res, "도서 삭제에 실패했습니다.");
   }
 }
 
