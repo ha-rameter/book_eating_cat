@@ -477,3 +477,10 @@
   justify-content: space-between;
   color: var(--muted);
 }
+
+.club-heading h1 {
+  font-family: 'Nanum Pen Script', var(--serif);
+  font-size: 44px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
