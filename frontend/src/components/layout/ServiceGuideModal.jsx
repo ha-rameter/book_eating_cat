@@ -64,7 +64,7 @@ function ServiceGuideModal({ onClose }) {
       >
         <div className="guide-modal-heading">
           <div>
-            <p className="guide-modal-kicker">작가의 산책</p>
+            <p className="guide-modal-kicker">부글</p>
             <h2 id="guide-modal-title">이용 안내</h2>
           </div>
           <button

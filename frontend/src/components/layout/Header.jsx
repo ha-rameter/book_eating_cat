@@ -9,7 +9,7 @@ function Header({ onMenuOpen, onGoHome, onGoRegister }) {
         </button>
         <button className="site-brand" type="button" onClick={onGoHome} aria-label={`${SERVICE_NAME} 홈으로 이동`}>
           <span className="site-brand-name" aria-hidden="true">
-            <span className="site-brand-light">작가의</span> <span className="site-brand-strong">산책</span>
+            <span className="site-brand-light">부</span><span className="site-brand-strong">글</span>
           </span>
         </button>
         <button className="btn btn-primary site-header-create" type="button" onClick={onGoRegister}>
