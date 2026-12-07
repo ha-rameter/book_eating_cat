@@ -8,6 +8,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.Base64;
 
 @Entity
 @Table(name = "Books")
@@ -38,8 +39,9 @@ public class Book {
     @Column(length = 50)
     private String genre;
 
-    @Column(columnDefinition = "TEXT")
-    private String imageUrl;
+    @Lob
+    @Column(name = "image_url")
+    private byte[] image;
 
     @Column(nullable = false)
     private Integer likeCount = 0;
@@ -55,4 +57,11 @@ public class Book {
 
     @UpdateTimestamp
     private LocalDateTime updatedAt;
+
+    public String getImageUrl() {
+        if (image == null || image.length == 0) {
+            return null;
+        }
+        return "data:image/png;base64," + Base64.getEncoder().encodeToString(image);
+    }
 }
