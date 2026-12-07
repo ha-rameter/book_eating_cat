@@ -1,11 +1,16 @@
 package com.boogle.app.controller;
 
+import com.boogle.app.dto.BookLikeResponse;
+import com.boogle.app.dto.BookRatingRequest;
+import com.boogle.app.dto.BookRatingResponse;
 import com.boogle.app.dto.BookRequest;
 import com.boogle.app.dto.BookResponse;
 import com.boogle.app.service.AuthService;
+import com.boogle.app.service.BookFeedbackService;
 import com.boogle.app.service.BookService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -15,6 +20,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -27,6 +33,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class BookController {
     private final BookService bookService;
+    private final BookFeedbackService bookFeedbackService;
     private final AuthService authService;
 
     @GetMapping
@@ -67,5 +74,26 @@ public class BookController {
     public ResponseEntity<Void> deleteBook(@PathVariable Long id, HttpSession session) {
         bookService.delete(id, authService.requireLogin(session));
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/likes")
+    public BookLikeResponse addLike(@PathVariable Long id, HttpSession session) {
+        return bookFeedbackService.addLike(id, authService.requireLogin(session));
+    }
+
+    @DeleteMapping("/{id}/likes")
+    public BookLikeResponse removeLike(@PathVariable Long id, HttpSession session) {
+        return bookFeedbackService.removeLike(id, authService.requireLogin(session));
+    }
+
+    @PutMapping("/{id}/rating")
+    public BookRatingResponse saveRating(@PathVariable Long id, @Valid @RequestBody BookRatingRequest request,
+                                         HttpSession session) {
+        return bookFeedbackService.saveRating(id, authService.requireLogin(session), request.getRating().intValueExact());
+    }
+
+    @DeleteMapping("/{id}/rating")
+    public BookRatingResponse removeRating(@PathVariable Long id, HttpSession session) {
+        return bookFeedbackService.removeRating(id, authService.requireLogin(session));
     }
 }
