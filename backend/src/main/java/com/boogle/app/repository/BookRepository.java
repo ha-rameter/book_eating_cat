@@ -31,6 +31,33 @@ public interface BookRepository extends JpaRepository<Book, Long> {
                       @Param("author") String author,
                       Pageable pageable);
 
+    @Override
+    @EntityGraph(attributePaths = "member")
+    Page<Book> findAll(Pageable pageable);
+
+    @EntityGraph(attributePaths = "member")
+    @Query("""
+            select b from Book b
+            where (:category is null or b.category = :category)
+              and (:genre is null or b.genre = :genre)
+            """)
+    Page<Book> findByCategoryAndGenre(@Param("category") String category,
+                                      @Param("genre") String genre,
+                                      Pageable pageable);
+
+    @EntityGraph(attributePaths = "member")
+    @Query("""
+            select b from Book b
+            where (:title is null or locate(lower(:title), lower(b.title)) > 0)
+              and (:author is null or locate(lower(:author), lower(b.author)) > 0)
+            """)
+    Page<Book> searchByTitleAndAuthor(@Param("title") String title,
+                                      @Param("author") String author,
+                                      Pageable pageable);
+
+    @EntityGraph(attributePaths = "member")
+    Page<Book> findByMemberId(Long memberId, Pageable pageable);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select b from Book b where b.id = :id")
     Optional<Book> findByIdForUpdate(@Param("id") Long id);
