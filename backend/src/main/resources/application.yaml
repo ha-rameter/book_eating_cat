@@ -5,6 +5,12 @@ spring:
     url: jdbc:h2:mem:boogle
     username: sa
     password:
+  jpa:
+    defer-datasource-initialization: true
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
   config:
     import: optional:file:.env[.properties]
   security:
