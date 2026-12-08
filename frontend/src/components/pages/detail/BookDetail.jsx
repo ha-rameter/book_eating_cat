@@ -3,6 +3,7 @@ import { getBook } from '../../../api.js';
 import LikeButton from './LikeButton.jsx';
 import StarRating from './StarRating.jsx';
 import BookReviews from './BookReviews.jsx';
+import ConfirmModal from '../../common/ConfirmModal';
 import './BookDetail.css';
 
 const RATING_LABELS = ['', '아쉬웠어요', '그저 그랬어요', '괜찮았어요', '좋았어요', '인생 책이에요'];
@@ -261,43 +262,15 @@ function BookDetail({ bookId, user, onLogin, onBack, onEdit, onDelete, onLike, o
 
       <BookReviews key={book.id} bookId={book.id} user={user} onLogin={onLogin} />
 
-      {showDeleteModal && (
-        <div
-          className="detail-modal-overlay"
-          onClick={() => setShowDeleteModal(false)}
-        >
-          <div
-            className="detail-delete-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="detail-delete-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <h3 id="detail-delete-title">
-              '{book.title}' 도서를 삭제할까요?
-            </h3>
-            <p>삭제하면 되돌릴 수 없어요.</p>
-
-            <div className="detail-modal-actions">
-              <button
-                type="button"
-                className="btn detail-outline"
-                onClick={() => setShowDeleteModal(false)}
-              >
-                취소
-              </button>
-
-              <button
-                type="button"
-                className="btn detail-delete-confirm"
-                onClick={handleDeleteConfirm}
-              >
-                삭제
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmModal
+        open={showDeleteModal}
+        title={`'${book.title}' 도서를 삭제할까요?`}
+        message="삭제하면 되돌릴 수 없어요."
+        confirmText="삭제"
+        danger
+        onConfirm={handleDeleteConfirm}
+        onCancel={() => setShowDeleteModal(false)}
+      />
     </div>
   );
 }
