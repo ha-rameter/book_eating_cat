@@ -1,16 +1,5 @@
 // API 주소 상수
 export const API_URL = "/books";
-export const OPENAI_IMAGE_API_URL =
-  "https://api.openai.com/v1/images/generations";
-
-// 표지 생성 고정 설정 (화면에서 고르지 않음)
-export const COVER_SETTINGS = {
-  model: "gpt-image-2",
-  n: 2,
-  size: "1024x1536",
-  quality: "low",
-  output_format: "png",
-};
 
 // 아래 함수는 API 설계서 번호대로 채우기
 // fetch는 404, 500에도 에러를 던지지 않으니 res.ok 확인 후 throw
@@ -164,17 +153,15 @@ export async function generateCovers(book) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ title, author, contents, category, genre }),
   }).catch(() => {
-    throw new Error(
-      "표지 서버에 연결할 수 없어요. 서버가 실행 중인지 확인해 주세요.",
-    );
+    throw new Error("표지 생성 서버에 연결할 수 없습니다.");
   });
 
-  const data = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(data?.error || "표지 서버에 연결할 수 없어요. 서버가 실행 중인지 확인해 주세요.");
+    throw await readError(response, "표지를 생성하지 못했습니다.");
   }
-  if (!Array.isArray(data?.images) || data.images.length !== COVER_SETTINGS.n) {
-    throw new Error("표지 후보 두 장을 받지 못했어요.");
+  const data = await response.json().catch(() => null);
+  if (!Array.isArray(data?.images) || data.images.length !== 2) {
+    throw new Error("표지 후보 두 장을 받지 못했습니다.");
   }
   return data.images;
 }

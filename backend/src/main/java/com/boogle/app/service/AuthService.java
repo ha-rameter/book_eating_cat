@@ -22,7 +22,12 @@ public class AuthService {
         if (id == null) {
             return null;
         }
-        return memberRepository.findById((Long) id).orElse(null);
+        Member member = memberRepository.findById((Long) id).orElse(null);
+        if (member == null || member.isDeleted()) {
+            session.removeAttribute(LOGIN_MEMBER_ID);
+            return null;
+        }
+        return member;
     }
 
     @Transactional(readOnly = true)

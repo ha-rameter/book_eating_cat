@@ -9,9 +9,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.boogle.app.dto.LoginRequest;
+import com.boogle.app.dto.PasswordChangeRequest;
 import com.boogle.app.dto.SignupRequest;
 import com.boogle.app.exception.BadRequestException;
 import com.boogle.app.exception.DuplicateException;
+import com.boogle.app.exception.BadRequestException;
 
 import java.util.Arrays;
 
@@ -93,5 +95,50 @@ public class MemberService {
         if (name.length() > 20) name = name.substring(0, 20);
         if (name.length() < 2) name = name + "님";
         return name;
+    }
+
+    // 닉네임 변경
+    @Transactional
+    public Member changeNickname(Member member, String username) {
+        member.setUsername(username.trim());
+        return memberRepository.save(member);
+    }
+
+    // 비밀번호 변경
+    @Transactional
+    public void changePassword(Member member, PasswordChangeRequest req) {
+        if (member.getPassword() == null) {
+            throw new BadRequestException("구글 회원은 비밀번호를 바꿀 수 없어요.");
+        }
+        if (!passwordEncoder.matches(req.getCurrentPassword(), member.getPassword())) {
+            throw new BadRequestException("현재 비밀번호가 맞지 않아요.");
+        }
+        member.setPassword(passwordEncoder.encode(req.getNewPassword()));
+        memberRepository.save(member);
+    }
+
+    // 회원 탈퇴: 개인정보를 비우고 '탈퇴한 회원'으로 남기기
+    @Transactional
+    public void withdraw(Member member, String confirm) {
+        if (member.getPassword() != null) {
+            // 자체 가입 회원: 비밀번호 확인
+            if (!passwordEncoder.matches(confirm, member.getPassword())) {
+                throw new BadRequestException("비밀번호가 맞지 않아요.");
+            }
+        } else {
+            // 구글 회원: 닉네임 확인
+            if (!member.getUsername().equals(confirm.trim())) {
+                throw new BadRequestException("닉네임이 맞지 않아요.");
+            }
+        }
+
+        member.setLoginId(null);
+        member.setEmail(null);
+        member.setPassword(null);
+        member.setProviderId(null);
+        member.setProvider("DELETED");
+        member.setRole("USER");
+        member.setUsername("떠난 글벗");
+        memberRepository.save(member);
     }
 }
