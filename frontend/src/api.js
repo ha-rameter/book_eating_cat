@@ -215,6 +215,15 @@ export async function getPost(id) {
   return await res.json();
 }
 
+// POST-07, POST-08 이야기 좋아요와 취소
+export async function likePost(id, liked) {
+  const res = await fetch(`/posts/${id}/likes`, { method: liked ? "POST" : "DELETE" });
+  if (!res.ok) {
+    throw await readError(res, "이야기 좋아요를 저장하지 못했습니다.");
+  }
+  return await res.json();
+}
+
 // POST-04 이야기 남기기
 export async function createPost(post) {
   const res = await fetch("/posts", {

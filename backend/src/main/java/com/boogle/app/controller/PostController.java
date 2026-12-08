@@ -60,6 +60,11 @@ public class PostController {
         return postLikeService.like(id, authService.requireLogin(session));
     }
 
+    @DeleteMapping("/{id}/likes")
+    public PostLikeResponse unlikePost(@PathVariable Long id, HttpSession session) {
+        return postLikeService.unlike(id, authService.requireLogin(session));
+    }
+
     @PostMapping
     public ResponseEntity<PostResponse> createPost(@RequestBody PostRequest request, HttpSession session) {
         Member login = authService.requireLogin(session);

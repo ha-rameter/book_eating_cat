@@ -31,4 +31,19 @@ public class PostLikeService {
         postRepository.incrementLikeCount(postId);
         return new PostLikeResponse(postId, post.getLikeCount() + 1, true);
     }
+
+    @Transactional
+    public PostLikeResponse unlike(Long postId, Member member) {
+        Post post = postRepository.findByIdForUpdate(postId)
+                .orElseThrow(() -> new NotFoundException("이야기를 찾을 수 없어요."));
+
+        return postLikeRepository.findByPostIdAndMemberId(postId, member.getId())
+                .map(like -> {
+                    postLikeRepository.delete(like);
+                    postLikeRepository.flush();
+                    postRepository.decrementLikeCount(postId);
+                    return new PostLikeResponse(postId, Math.max(0, post.getLikeCount() - 1), false);
+                })
+                .orElseGet(() -> new PostLikeResponse(postId, post.getLikeCount(), false));
+    }
 }
