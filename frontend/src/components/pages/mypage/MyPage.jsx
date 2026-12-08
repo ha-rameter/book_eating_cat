@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { changeNickname, changePassword, getMyActivities, getMyBooks, withdraw } from "../../../authApi";import WithdrawModal from "./WithdrawModal";
+import { changeNickname, changePassword, getMyActivities, getMyBooks, withdraw } from "../../../authApi";
+import WithdrawModal from "./WithdrawModal";
 import "./MyPage.css";
 
 const TABS = [
