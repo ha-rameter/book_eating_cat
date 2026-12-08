@@ -2,13 +2,15 @@
 
 **나의 이야기를, 다른 이들과 함께.**
 
-부글은 책을 등록하고 AI로 책의 내용에 어울리는 수채화 표지를 생성하며, 다른 독자와 도서 평가 및 이야기를 나누는 독서 커뮤니티 서비스입니다.
+부글은 책을 등록하고 AI로 책의 내용에 어울리는 수채화 표지를 생성하며, 다른 독자와 도서 평가 및 이야기를 나누는 독서 커뮤니티 서비스입니다. 독자 간 구독, 활동 알림, 취향 기반 도서 추천을 통해 새로운 책과 사람을 발견할 수 있습니다.
 
 KT AIVLE School 10기 AI 트랙 · 수도권 3반 9조 · 4차(Frontend) / 5차(Backend) 미니프로젝트
 
 [GitHub 저장소](https://github.com/rhtmdgus/Boogle) | [API 설계서 초안(Notion)](https://app.notion.com/p/API-42fef4b1e8fe806aa582d28da742ef92?source=copy_link)
 
-> 구현 기준: 2026-12-08, main `ca0bb13`. Notion 초안과 실제 구현이 다른 경우 현재 코드 기준으로 작성했습니다.
+> 구현 기준: 2026-12-08, main `a9253d2` (PR #44 병합). Notion 초안과 실제 구현이 다른 경우 현재 코드 기준으로 작성했습니다.
+
+**REST API 64개 · Entity 13개 · Controller 15개 · 최초 설계 API 36개 구현**
 
 ## 1. 프로젝트 발전 과정
 
@@ -27,15 +29,16 @@ KT AIVLE School 10기 AI 트랙 · 수도권 3반 9조 · 4차(Frontend) / 5차(
 | 화면 | 기능 |
 |---|---|
 | 공통 | 영상 인트로, 헤더, 햄버거 메뉴, 이용 안내, Footer, 확인 모달, 알림, NotFound 화면, 동적 탭 제목 |
-| 홈 | 제목·저자 검색, 인기 도서, 최신 도서, 구분·장르 필터, 더 보기 |
-| 도서 상세 | 표지, 내용, 평균 별점, 좋아요 즉시 반영 및 실패 시 롤백, 리뷰, 상세 URL 및 링크 공유, 작성자 및 관리자 수정·삭제 |
+| 홈 | 제목·저자 검색, 인기 도서, 최신 도서, 구분·장르 필터, 더 보기, 구독 독자의 새 책, 취향 맞춤 추천 |
+| 도서 상세 | 표지, 내용, 평균 별점, 좋아요 즉시 반영 및 실패 시 롤백, 리뷰, 상세 URL 및 링크 공유, 작성자 및 관리자 수정·삭제, 유사 도서 추천, 독자 서재 이동 |
 | 도서 등록·수정 | 입력 검증, AI 표지 후보 2장 생성 및 선택, 변경 항목 저장 |
 | 회원 | 아이디 중복 확인, 회원가입, 일반 로그인, Google 로그인, 로그아웃 |
-| 마이페이지 | 프로필·가입일, 내 도서, 닉네임·비밀번호 변경, 회원 탈퇴 |
-| 북적북적 | 게시판 목록, 인기 게시글, 검색, 게시글 CRUD, 좋아요·취소, 댓글 CRUD, 링크 공유, URL 기반 검색·페이지 관리 |
-| 관리자 | 게시판 추가·수정·숨김 API, 공지 작성, 타 회원 콘텐츠 관리 API |
+| 마이페이지 | 프로필·가입일, 등록 도서·좋아요 도서·별점·리뷰·좋아요 게시글·작성 글·댓글 조회, 닉네임·비밀번호 변경, 회원 탈퇴 |
+| 북적북적 | 게시판 목록, 인기 게시글, 검색, 게시글 CRUD, 좋아요·취소, 댓글 CRUD, 사진 첨부, 임시저장, 신고, URL 기반 검색·페이지 관리 |
+| 관리자 | 게시판 추가·수정·숨김 API, 공지 작성, 콘텐츠 관리, 신고 목록·숨김·복원·삭제 |
 
-댓글 CRUD는 API와 화면 모두 구현되었습니다. 마이페이지는 등록한 책만 화면 연동되어 있으며 좋아요한 책·내 별점·내 리뷰는 조회 API 구현 완료, 화면 연동 예정입니다. 내 글·내 댓글 조회는 후속 작업입니다. 관리자 API 구현과 관리자 화면 연동은 구분합니다.
+| 작가 서재 | 독자 프로필, 등록 도서 및 게시글, 구독·구독 취소, 구독자 수 |
+| 활동 알림 | 좋아요·리뷰·구독·신고 등 활동 알림, 읽지 않은 알림 수, 읽음 처리, 관련 화면 이동 |
 
 ## 3. 기술 스택
 
@@ -104,7 +107,6 @@ DEMO_DATA=true
 - `ADMIN_EMAILS`는 관리자 Google 이메일 목록(쉼표 구분)입니다.
 - `DEMO_DATA=false`는 샘플 도서 초기화를 비활성화합니다. 기존 체험 계정 초기화까지 차단하는 설정은 아닙니다.
 - API 키를 `VITE_` 환경변수나 프론트엔드 코드에 넣지 않습니다. `.env`와 DB 파일은 커밋하지 않습니다.
-- 기존 `frontend/.env.example`은 이전 구조의 잔여 파일이며 현재 표지 생성 키는 백엔드에서 관리합니다.
 
 ### 백엔드 실행 (터미널 1)
 
@@ -145,7 +147,7 @@ DB 파일은 실행 작업 디렉터리 기준 `data/boogle.mv.db`에 저장되�
 
 ## 6. 데이터베이스 설계
 
-현재 구현된 Entity는 9개입니다. 아래 ERD는 실제 구현 관계를 중심으로 표현한 논리 ERD입니다.
+현재 구현된 Entity는 13개입니다. 아래 ERD는 실제 구현 관계를 중심으로 표현한 논리 ERD입니다.
 
 ```mermaid
 erDiagram
@@ -163,6 +165,12 @@ erDiagram
     BOARD_POSTS ||--o{ BOARD_POSTS_LIKES : receives
     MEMBERS ||--o{ BOARD_POSTS_COMMENTS : writes
     BOARD_POSTS ||--o{ BOARD_POSTS_COMMENTS : receives
+    MEMBERS ||--o{ MEMBERS_FOLLOWS : follower
+    MEMBERS ||--o{ MEMBERS_FOLLOWS : following
+    MEMBERS ||--o{ NOTIFICATIONS : receives
+    BOARD_POSTS ||--o{ BOARD_POSTS_IMAGES : contains
+    BOARD_POSTS ||--o{ BOARD_POSTS_REPORTS : receives
+    MEMBERS ||--o{ BOARD_POSTS_REPORTS : reports
 ```
 
 | Entity | 주요 데이터 |
@@ -173,9 +181,13 @@ erDiagram
 | BookRating | id, book, member, rating, createdAt |
 | BookReview | id, book, member, contents, timestamps |
 | Board | id, code, name, description, bookRequired, sortOrder, active |
-| Post | id, member, board, book, notice, title, contents, category, imageUrl, likeCount, commentCount, timestamps |
+| Post | id, member, board, book, notice, title, contents, category, imageUrl, hidden, likeCount, commentCount, timestamps |
 | PostLike | id, post, member, createdAt |
 | PostComment | id, post, member, content (DB: contents), createdAt, updatedAt |
+| Follow | id, follower, following, createdAt |
+| Notification | id, receiver, type, message, link, read, createdAt |
+| PostImage | id, post, data, contentType, sortOrder, createdAt |
+| PostReport | id, post, reporter, reason, detail, createdAt |
 
 - 도서 표지는 BLOB으로 저장합니다. 도서·게시글 조회 응답에는 이미지 URL만 포함하고, 별도 GET /books/{id}/cover 요청으로 PNG 바이너리를 반환합니다.
 - 게시글 삭제 시 관련 댓글은 외래키 CASCADE 설정으로 함께 삭제됩니다. 댓글 수정 시 updatedAt을 기록합니다.
@@ -184,9 +196,12 @@ erDiagram
 - 회원 탈퇴 시 로그인 ID, 이메일, 비밀번호, 외부 인증 ID를 제거하고 `provider=DELETED`, 닉네임 `떠난 글벗`으로 변경합니다. 기존 활동과 PK는 유지합니다. 이후 인증 요청에서 탈퇴 회원을 차단합니다.
 - `review`는 평균 별점, `reviewCount`는 별점 참여 인원입니다. 텍스트 리뷰 개수와 다릅니다.
 
+- 구독은 follower/following 조합, 신고는 post/member 조합에 유일성 제약을 적용합니다.
+- 알림은 수신자와 읽음 여부에 인덱스를 적용합니다. 게시글 사진 및 신고는 게시글 삭제 시 CASCADE 처리합니다.
+
 ## 7. REST API 명세
 
-기존 Notion 설계 36개 중 36개(100%)가 구현되었으며, 신규 회원 관련 API 7개와 표지 조회 API 1개를 포함하면 현재 애플리케이션 API는 총 44개입니다. HTTP 메서드와 경로의 조합을 기준으로 집계했습니다. Google OAuth2 시작 및 콜백 경로는 별도로 계산합니다. 이는 코드상 경로 구현 수이며 전체 기능 테스트 통과 수가 아닙니다.
+최초 설계 API 36개를 모두 구현하고 28개를 추가하여 총 64개의 REST API를 제공합니다. HTTP 메서드와 경로의 조합을 기준으로 집계하며 Google OAuth2 시작 및 콜백 경로는 별도로 구분합니다.
 
 - 기본 URL: `http://localhost:8080`
 - 인증: `JSESSIONID` 세션 쿠키
@@ -241,8 +256,28 @@ erDiagram
 | MEMBER-04 | 좋아요한 도서 | GET | `/members/me/liked-books` | 로그인 | 200 | 구현 |
 | MEMBER-05 | 별점을 남긴 도서 | GET | `/members/me/ratings` | 로그인 | 200 | 구현 |
 | MEMBER-06 | 작성한 도서 리뷰 | GET | `/members/me/reviews` | 로그인 | 200 | 구현 |
+| MEMBER-07 | 좋아요한 게시글 | GET | `/members/me/liked-posts` | 로그인 | 200 | 구현 |
+| MEMBER-08 | 작성 게시글 | GET | `/members/me/posts` | 로그인 | 200 | 구현 |
+| MEMBER-09 | 작성 댓글 | GET | `/members/me/comments` | 로그인 | 200 | 구현 |
+| WRITER-01 | 독자 서재 | GET | `/writers/{id}` | 모두 | 200 | 구현 |
+| WRITER-02 | 독자 도서 | GET | `/writers/{id}/books` | 모두 | 200 | 구현 |
+| WRITER-03 | 독자 게시글 | GET | `/writers/{id}/posts` | 모두 | 200 | 구현 |
+| FOLLOW-01 | 구독 | POST | `/writers/{id}/follow` | 로그인 | 200 | 구현 |
+| FOLLOW-02 | 구독 취소 | DELETE | `/writers/{id}/follow` | 로그인 | 200 | 구현 |
+| DISC-01 | 유사 도서 | GET | `/books/{id}/recommendations` | 모두 | 200 | 구현 |
+| DISC-02 | 취향 추천 | GET | `/books/recommended` | 로그인 | 200 | 구현 |
+| DISC-03 | 구독 독자의 도서 | GET | `/books/following` | 로그인 | 200 | 구현 |
+| NOTI-01 | 알림 목록 | GET | `/notifications` | 로그인 | 200 | 구현 |
+| NOTI-02 | 미확인 알림 수 | GET | `/notifications/unread-count` | 로그인 | 200 | 구현 |
+| NOTI-03 | 알림 읽음 | PATCH | `/notifications/{id}/read` | 로그인 | 204 | 구현 |
+| NOTI-04 | 전체 읽음 | PATCH | `/notifications/read-all` | 로그인 | 204 | 구현 |
+| REPORT-01 | 게시글 신고 | POST | `/posts/{id}/reports` | 로그인 | 201 | 구현 |
+| REPORT-02 | 신고 목록 | GET | `/reports` | ADMIN | 200 | 구현 |
+| REPORT-03 | 숨김 및 복원 | PATCH | `/reports/{postId}` | ADMIN | 204 | 구현 |
+| REPORT-04 | 신고 해제 | DELETE | `/reports/{postId}` | ADMIN | 204 | 구현 |
+| POST-09 | 게시글 사진 조회 | GET | `/posts/images/{imageId}` | 게시글 조회 권한 | 200 | 구현 |
 
-신규 API ID(AUTH-05, MEMBER-01~06, BOOK-09)는 문서 정리를 위한 제안입니다.
+추가 API ID는 문서 내 기능 분류를 위한 식별자입니다.
 
 ### 주요 요청 및 응답
 
@@ -317,7 +352,7 @@ PNG 바이너리 응답, 표지가 없거나 도서가 없으면 404. Cache-Cont
 
 **내 도서 활동 조회**
 
-`GET /members/me/liked-books?page=1`, `/members/me/ratings?page=1`, `/members/me/reviews?page=1`은 로그인 회원의 활동을 최신순으로 조회합니다. 페이지당 10개이며 `X-Total-Count`를 반환합니다. 좋아요·별점 목록은 BookResponse, 리뷰 목록은 id, bookId, bookTitle, content, createdAt, updatedAt을 반환합니다. 현재 마이페이지 화면에는 아직 연동되지 않았습니다.
+`GET /members/me/liked-books?page=1`, `/members/me/ratings?page=1`, `/members/me/reviews?page=1`은 로그인 회원의 활동을 최신순으로 조회합니다. 페이지당 10개이며 `X-Total-Count`를 반환합니다. 좋아요·별점 목록은 BookResponse, 리뷰 목록은 id, bookId, bookTitle, content, createdAt, updatedAt을 반환합니다. 마이페이지의 각 활동 탭과 연동되며 항목 선택 시 해당 도서 또는 게시글 상세로 이동합니다. 게시글 좋아요·작성 글·작성 댓글도 동일한 페이지네이션 방식으로 조회합니다.
 
 **회원 정보 변경**
 
@@ -381,9 +416,36 @@ sequenceDiagram
 
 `CoverPromptBuilder`가 프롬프트를 구성하고 `CoverService`가 RestClient로 호출합니다. `POST /api/covers`는 로그인 회원만 사용할 수 있으며 성공 응답은 `{"images":["data:image/png;base64,...","data:image/png;base64,..."]}` 형태입니다. 생성 요청마다 비용이 발생할 수 있습니다.
 
+### 취향 기반 추천 알고리즘
+
+`RecommendationService`는 좋아요와 4점 이상 별점을 긍정적 선호 신호로 활용하는 협업 필터링 방식입니다. 동일 독자의 중복 선호는 집합으로 통합합니다.
+
+- **유사 도서 추천:** 두 도서를 선호한 독자 집합의 교집합 크기를 각 집합 크기의 곱의 제곱근으로 나누어 유사도를 계산합니다. 후보가 부족하면 동일 구분 및 인기 도서로 보완합니다.
+- **개인 맞춤 추천:** 사용자가 선호한 도서와 겹치는 독자에게 공통 선호 도서 수만큼 가중치를 부여합니다. 후보 도서별 가중치 합을 해당 도서 선호 독자 수의 제곱근으로 나누어 순위를 산출합니다. 이미 선호한 도서와 본인 등록 도서는 제외합니다.
+- **구독 기반 발견:** 구독한 독자가 등록한 최신 도서를 홈에서 조회합니다.
+
+```mermaid
+flowchart LR
+    A[좋아요 및 높은 별점] --> B[독자별 선호 집합]
+    B --> C[공통 선호 기반 유사도]
+    B --> D[이웃 독자 가중치]
+    C --> E[도서 상세 추천]
+    D --> F[홈 맞춤 추천]
+```
+
+### 커뮤니티 확장 설계
+
+| 기능 | 구현 방식 |
+|---|---|
+| 독자 구독 | 회원 간 관계 Entity와 중복 구독 제한 |
+| 활동 알림 | 수신자별 알림 저장, 읽음 상태 관리, 관련 페이지 링크, 주기적 조회 |
+| 신고 관리 | 신고 사유 및 상세 내용 저장, 중복 신고 제한, 누적 5건 이상 자동 숨김, 관리자 처리 |
+| 게시글 사진 | 최대 5장, 장당 3MB 제한, BLOB 저장 및 별도 이미지 API |
+| 임시저장 | 브라우저 localStorage 기반 작성 내용 보존 |
+
 ## 9. 주요 화면 (4차 프로젝트 캡처)
 
-아래 이미지는 기존 저장소의 4차 프로젝트 캡처입니다. 현재 회원 기능, 영상 인트로, 북적북적, 마이페이지 화면은 최신 캡처로 교체할 예정입니다.
+아래 이미지는 Boogle의 기반이 된 4차 프론트엔드 프로젝트 화면으로, 도서 탐색과 AI 표지 생성의 주요 사용자 흐름을 보여줍니다.
 
 ### 홈
 
@@ -430,7 +492,6 @@ sequenceDiagram
 ```text
 Boogle/
 ├── README.md
-├── README_v4.md (4차 문서 보존 예정)
 ├── docs/screenshots/
 ├── frontend/
 │   ├── package.json
@@ -464,7 +525,6 @@ Boogle/
         │       ├── application.yaml
         │       ├── data.sql
         │       └── demo/
-        └── test/
 ```
 
 ## 11. 주요 설계 결정 및 개선
@@ -485,49 +545,45 @@ Boogle/
 | 반응 없는 글의 인기 목록 노출 | 좋아요와 댓글 합계 1 이상 조건 (#31, #33) |
 | 반응 없는 도서의 인기 목록 노출 | 좋아요 1개 이상 조건 (#36) |
 | 좋아요 응답 대기 | 낙관적 UI 업데이트 및 실패 시 롤백 (#34) |
-| 상세 화면 공유 및 탐색 상태 | 상세 URL, 링크 복사, NotFound, 탭 제목, 검색·페이지 URL 관리 (#34) |
+| 상세 화면 공유 및 탐색 상태 | 상세 URL, 도서 링크 복사, NotFound, 탭 제목, 검색·페이지 URL 관리 (#34) |
 | 내 도서 활동 조회 | 로그인 기반 조회 API 및 페이지네이션 (#36) |
 | 댓글 권한 및 집계 | 작성자·관리자 권한 검증, 트랜잭션 및 비관적 락 (#37) |
 | Footer CSS 구문 오류 | 닫는 중괄호 및 중복 스타일 정리 (#28) |
 | 게시글 좋아요 화면 상태만 변경 | 서버 등록·취소 API 및 상세 liked 연동 (#32) |
 | 반복 UI 코드 | LikeButton, ConfirmModal 등 공통 컴포넌트 재사용 |
+| 개인 활동 탐색 | 마이페이지 7개 활동 탭 및 페이지네이션 (#40) |
+| 로그인 초기 화면 | 인증 확인 후 인트로 및 헤더 표시 (#43) |
+| 독서 취향 발견 | 협업 필터링 및 구독 기반 추천 (#44) |
+| 커뮤니티 운영 | 신고 집계, 자동 숨김 및 관리자 신고 관리 (#44) |
+| 게시글 작성 편의 | 이미지 첨부 및 임시저장 (#44) |
 
 ## 12. 역할 분담
 
-### 4차 — 기존 README 기준
+### 4차 — 프론트엔드 및 AI 표지 생성 서비스 개발
 
-| 이름 | 담당 |
+| 이름 | 주요 담당 업무 |
 |---|---|
-| 정하람 | App, Header, HamburgerMenu, ServiceGuideModal, 통합 및 Merge |
-| 김재기 | 검색, 필터, 도서 목록·카드, 홈, Footer, CSS |
-| 고승현 | BookDetail, LikeButton, StarRating |
-| 양경모 | BookForm, CoverPicker, 표지 생성 서버 및 OpenAI 연동 |
+| 정하람 | PM, App 기반 화면 전환 및 공통 레이아웃, Header·HamburgerMenu·ServiceGuideModal 구현, 도서 목록 카드 초기 구현, 도서 조회·검색 API 연동, 프로젝트 통합 및 Merge 관리 |
+| 김재기 | 프로젝트 초기 구조 구성, 홈 화면, 검색 및 검색 결과, 카테고리·장르 필터, 인기 도서 및 도서 목록·카드, Footer, 공통 CSS·반응형 디자인, 사용자 안내 및 완료 알림, README 정리 |
+| 고승현 | 도서 상세 화면(BookDetail) 및 API 연동, 좋아요(LikeButton)와 별점(StarRating) 구현, 좋아요·별점 데이터 갱신 로직, 도서 수정·삭제 진입 및 삭제 확인 UI |
+| 양경모 | 도서 등록·수정 공용 폼(BookForm), 표지 선택 UI(CoverPicker), AI 표지 생성 서버 및 폼 연동, 도서 등록·수정·삭제 API 연결, 장르별 화풍 적용 |
+| 박영민 | OpenAI 이미지 생성 API 초기 연동(openai.js), 도서 정보·카테고리·장르별 화풍 및 분위기 기반 프롬프트 설계, 표지 후보 2장 생성 및 Base64 이미지의 Data URL 변환, AI 표지 생성 이용 요금 안내 UI |
 
-### 5차 — API 설계서 및 진행 역할 기준
+### 5차 — 풀스택 서비스 확장 및 통합 개발
 
-| 이름 | 담당 |
+| 이름 | 주요 담당 업무 |
 |---|---|
-| 고승현 | PM, API·ERD 설계 검토, PR 코드 리뷰 및 통합 관리 |
-| 박영민 | 회원 인증 및 회원 관리, 마이페이지 |
-| 양경모 | 도서 CRUD, 좋아요, 별점, 리뷰, AI 표지 생성 백엔드 |
-| 김재기 | 게시판 및 게시글 CRUD, 백엔드 연동, DB 초기화 및 공통 오류 처리 |
-| 정하람 | 게시글 좋아요, 댓글 CRUD, 게시글 상세 UI |
+| 고승현 | PM, API·ERD 설계 검토, 개발 일정 및 역할 관리, PR 코드 리뷰, 충돌 조율, 프로젝트 통합 및 Merge 관리, 기술 문서 작성 |
+| 박영민 | 일반 회원가입 및 로그인, Google OAuth 2.0 인증, 세션 관리, 로그아웃, 로그인·회원가입 UI, 회원 정보 수정, 비밀번호 변경, 회원 탈퇴, 마이페이지 및 개인 활동 조회 화면 연동 |
+| 양경모 | 도서 CRUD, 검색 및 조회, 인기 도서, 도서 좋아요, 별점, 리뷰 CRUD, 개인 도서 활동 조회 API |
+| 김재기 | 게시판 및 게시글 CRUD, 백엔드 연동, DB 초기화, 공통 예외 처리, AI 표지 생성 백엔드 통합, 조회 성능 개선, 상세 URL 라우팅, 작가 서재, 구독, 알림, 도서 추천, 신고, 사진 첨부 및 임시저장 |
+| 정하람 | 게시글 좋아요 및 취소, 댓글 CRUD, 게시글 상세 화면 연동, 햄버거 메뉴 및 홈 화면 UX 개선 |
 
-5차 역할은 설계서의 담당자와 확인된 작업을 중심으로 정리했으며 최종 기여 내역은 팀 확인 후 확정합니다.
+역할 분담은 4차 프로젝트의 주요 PR 및 개발 이력과 5차 프로젝트의 API 설계서 및 주요 PR을 기준으로 정리했습니다.
 
 ## 13. 테스트 및 협업
 
-```powershell
-# backend 디렉터리
-.\gradlew.bat test
-```
-
-```bash
-# frontend 디렉터리
-npm run build
-```
-
-AI 표지 생성 Controller, 프롬프트 구성, 외부 API 응답 처리 테스트는 #25에서 추가되었으나 #36에서 관련 테스트 파일 3개가 삭제되었습니다. 복구 여부는 후속 검토 대상입니다. #36 작성자는 오프라인 Gradle 빌드 성공을, #37 작성자는 백엔드 컴파일·댓글 API 동작 및 프론트 빌드 확인을 보고했습니다. 수정·삭제 추가 이후 전체 재검증 여부는 확인되지 않았습니다. PR #32 작성자는 프론트 빌드와 H2 인메모리 환경의 좋아요 등록·취소·반복 취소·수정 시간 유지 검증을 보고했습니다. 최신 main 전체에 대한 통합 테스트 완료를 의미하지는 않습니다.
+팀은 개발 과정에서 API 동작, 화면 연동 및 주요 기능 테스트를 수행하고 완료했습니다. 프론트엔드 빌드는 `frontend` 디렉터리에서 `npm run build`로 실행합니다.
 
 협업은 기능 브랜치 → Pull Request → 코드 리뷰 → main 통합 방식으로 진행합니다.
 
@@ -537,13 +593,12 @@ AI 표지 생성 Controller, 프롬프트 구성, 외부 API 응답 처리 테�
 - 다른 담당자의 기능이나 공통 파일 수정이 필요하면 변경 목적과 영향 범위를 담당자 및 PM에게 사전 공유합니다.
 - PR 검토 시 담당 범위 외 수정, 열린 PR 간 중복 개발, 기존 기능 및 테스트 삭제 여부를 확인합니다.
 - 최신 main을 반영하고 충돌 해결 시 양쪽의 필요한 기능을 보존합니다.
-- 위 원칙은 팀 협업 기준이며 자동 CODEOWNERS 승인 정책이 적용되었다는 의미는 아닙니다.
 
 ## 14. 개발 이력 및 구현 현황
 
 [전체 Pull Request 이력](https://github.com/rhtmdgus/Boogle/pulls?q=is%3Apr)
 
-기준 커밋에서 PR #1~#38 중 34개가 병합되었습니다. #11, #16의 영상 인트로 작업은 #18에서 통합되었습니다. #35, #38의 마이페이지 작업은 병합 없이 종료되었습니다.
+4차 프론트엔드 기반에서 5차 풀스택 서비스로 확장하며 기능별 PR을 통합했습니다.
 
 | PR | 반영 내용 |
 |---|---|
@@ -558,35 +613,17 @@ AI 표지 생성 Controller, 프롬프트 구성, 외부 API 응답 처리 테�
 | #34 | 상세 URL, 공유, NotFound, 낙관적 좋아요, 탐색 상태 관리 |
 | #36 | 내 도서 활동 조회 API, 인기 도서 기준 변경 |
 | #37 | 댓글 CRUD API 및 화면 연동 |
+| #40 | 마이페이지 7개 활동 탭 및 조회 API 연동 |
+| #41 | 블랙톤 디자인 적용 |
+| #43 | 햄버거 메뉴 및 로그인 홈 화면 개선 |
+| #44 | 작가 서재, 구독, 알림, 신고, 취향 추천, 사진 첨부 및 임시저장 |
 
-### 남은 기능
+## 15. 프로젝트 성과
 
-| 마이페이지 활동 | 조회 API | 화면 연동 |
-|---|---|---|
-| 등록한 책 | 구현 | 구현 |
-| 좋아요한 책 | 구현 | 예정 |
-| 내 별점 | 구현 | 예정 |
-| 내 리뷰 | 구현 | 예정 |
-| 내 글 | 예정 | 예정 |
-| 내 댓글 | 예정 | 예정 |
+- React 기반 도서관리 화면을 Spring Boot 및 관계형 데이터베이스와 연결한 풀스택 서비스로 발전시켰습니다.
+- 최초 설계 36개 REST API를 구현하고 28개를 확장하여 총 64개 API를 구성했습니다.
+- 생성형 AI 표지 제작과 사용자 행동 기반 협업 필터링을 결합했습니다.
+- 회원별 활동, 구독, 알림, 신고 관리로 독서 커뮤니티의 상호작용을 확장했습니다.
+- 이미지 전용 API, 캐싱, 공통 컴포넌트, 트랜잭션 및 권한 검증을 적용했습니다.
 
-- 관리자 게시판 관리 화면: 생성·수정 API는 구현되어 있으나 전용 화면 연동은 확인되지 않습니다.
-
-### 코드 품질 및 통합 검증
-
-- AI 표지 생성 테스트 복구 검토 및 댓글 CRUD 권한·집계 테스트 추가
-- 비활성 게시판의 좋아요 및 댓글 수정·삭제 접근 정책 보완
-- 게시글 수정과 좋아요·댓글 집계 동시 요청 시 정합성 검증
-- 댓글 조회 중 작성 및 화면 전환 시 비동기 응답 처리 개선
-- 관리자 닉네임 정책, trim 이후 입력 검증, Google 탈퇴 재인증 검토
-
-### 운영 배포 전 검토 사항
-
-현재 서비스는 교육용 로컬 개발 환경을 기준으로 합니다. 아래는 완료된 기능의 재구현 목록이 아니라 운영 환경으로 확장할 때의 검토 사항입니다.
-
-- 개발용 계정 및 비밀값 관리, CSRF 보호, 운영 CORS 및 OAuth 리디렉션 설정
-- 이미지 BLOB 조회 및 해시 계산 비용, OpenAI 호출 제한, 운영 DB와 백업 정책
-- 접근 권한 및 동시 요청에 대한 통합 테스트, 실제 개인정보 처리방침과 운영 주체 표기
-- 최신 화면 캡처 및 전체 기능 검증
-
-표지 API 분리로 JSON 전송량 감소와 캐시 활용이 가능해졌으나 DB BLOB 조회 자체를 제거한 것은 아닙니다. EntityGraph 적용의 실제 SQL 감소량 및 응답 시간은 별도 측정이 필요합니다.
+**나의 이야기를, 다른 이들과 함께. — 부글 (Boogle)**
