@@ -14,6 +14,7 @@ import { createBook, deleteBook, likeBook, rateBook, removeBookRating, updateBoo
 import LoginPage from "./components/pages/auth/LoginPage";
 import { getMe, logout } from "./authApi";
 import SignupPage from "./components/pages/auth/SignupPage";
+import ConfirmModal from "./components/common/ConfirmModal";
 
 
 // 북적북적 화면 주소: /club, /club/free, /club/story/3, /club/write
@@ -62,6 +63,7 @@ function App() {
   const [notice, setNotice] = useState(null);
   // 로그인한 사용자 정보 게스트는 null
   const [user, setUser] = useState(null);
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const [userChecked, setUserChecked] = useState(false);
 
   useEffect(() => {
@@ -255,9 +257,12 @@ function App() {
     }
   }
 
-  async function handleLogout() {
-    if (!window.confirm("로그아웃할까요?")) return;
-    
+  function handleLogout() {
+    setLogoutOpen(true);
+  }
+
+  async function confirmLogout() {
+    setLogoutOpen(false);
     try {
       await logout();
       setUser(null);
@@ -393,6 +398,15 @@ function App() {
         )}
         
       </main>
+
+      <ConfirmModal
+        open={logoutOpen}
+        title="로그아웃할까요?"
+        message="다시 로그인하면 이어서 산책할 수 있어요."
+        confirmText="로그아웃"
+        onConfirm={confirmLogout}
+        onCancel={() => setLogoutOpen(false)}
+      />
 
       {showBackToTop && !menuOpen && (
         <button
