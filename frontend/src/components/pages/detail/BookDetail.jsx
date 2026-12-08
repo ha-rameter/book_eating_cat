@@ -4,6 +4,7 @@ import LikeButton from './LikeButton.jsx';
 import StarRating from './StarRating.jsx';
 import BookReviews from './BookReviews.jsx';
 import ConfirmModal from '../../common/ConfirmModal';
+import ShareButton from '../../common/ShareButton';
 import './BookDetail.css';
 
 const RATING_LABELS = ['', '아쉬웠어요', '그저 그랬어요', '괜찮았어요', '좋았어요', '인생 책이에요'];
@@ -70,6 +71,10 @@ function BookDetail({ bookId, user, onLogin, onBack, onEdit, onDelete, onLike, o
       ? value
       : date.toLocaleString('ko-KR');
   };
+
+  useEffect(() => {
+    if (book?.title) document.title = `${book.title} | 부글`;
+  }, [book?.title]);
 
   // LikeButton에서 전달한 좋아요 상태를 상위 App에 전달
   const handleLike = async (nextLiked) => {
@@ -156,6 +161,16 @@ function BookDetail({ bookId, user, onLogin, onBack, onEdit, onDelete, onLike, o
             )}
           </div>
 
+          {book.coverImageUrl && (
+            <a
+              className="btn detail-outline cover-download"
+              href={book.coverImageUrl}
+              download={`${book.title.replace(/[\\/:*?"<>|]/g, '_')} 표지.png`}
+            >
+              표지 다운로드
+            </a>
+          )}
+
           <p className="cover-description">
             표지는 등록이나 수정 화면에서 만들어요.
           </p>
@@ -236,6 +251,8 @@ function BookDetail({ bookId, user, onLogin, onBack, onEdit, onDelete, onLike, o
               likeCount={book.likeCount ?? 0}
               onLike={handleLike}
             />
+
+            <ShareButton />
 
             {canManage && (
               <>

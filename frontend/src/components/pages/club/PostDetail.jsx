@@ -3,6 +3,7 @@ import { createPostComment, deletePost, deletePostComment, getPost, getPostComme
 import StateBox from '../main/StateBox';
 import ConfirmModal from '../../common/ConfirmModal';
 import LikeButton from '../detail/LikeButton.jsx';
+import ShareButton from '../../common/ShareButton';
 import './Club.css';
 
 function wrapCommentContent(content) {
@@ -68,6 +69,10 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
       .finally(() => active && setCommentsLoading(false));
     return () => { active = false; };
   }, [postId, commentsOpen, commentsRetry]);
+
+  useEffect(() => {
+    if (post?.title) document.title = `${post.title} | 부글`;
+  }, [post?.title]);
 
   const canManage = Boolean(user) && post && (user.role === 'ADMIN' || user.id === post.memberId);
 
@@ -214,6 +219,7 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
       />
       <div className="post-detail-engagement">
         <LikeButton key={post.id} liked={post.liked} likeCount={post.likeCount} onLike={handleLike} />
+        <ShareButton />
         <div className="like-btn">
           <button
             type="button"

@@ -261,3 +261,9 @@
   background: var(--ink);
   color: #fff;
 }
+.cover-download {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  text-decoration: none;
+}

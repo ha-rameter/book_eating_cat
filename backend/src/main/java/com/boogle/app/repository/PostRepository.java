@@ -4,6 +4,7 @@ import com.boogle.app.entity.Post;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -14,6 +15,10 @@ import java.util.List;
 import java.util.Optional;
 
 public interface PostRepository extends JpaRepository<Post, Long> {
+
+    @Override
+    @EntityGraph(attributePaths = {"board", "member", "book"})
+    Optional<Post> findById(Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Post p where p.id = :id")
@@ -35,6 +40,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     @Query("update Post p set p.commentCount = case when p.commentCount > 0 then p.commentCount - 1 else 0 end where p.id = :id")
     int decrementCommentCount(@Param("id") Long id);
 
+    @EntityGraph(attributePaths = {"board", "member", "book"})
     @Query(value = "select p from Post p join p.member m left join p.book b where p.board.id = :boardId "
             + "and (:keyword is null "
             + "or (:searchType = 'title' and p.title like concat('%', :keyword, '%') escape '\\') "
@@ -53,7 +59,9 @@ public interface PostRepository extends JpaRepository<Post, Long> {
                       @Param("keyword") String keyword,
                       Pageable pageable);
 
+    @EntityGraph(attributePaths = {"board", "member", "book"})
     @Query("select p from Post p where p.notice = false and p.board.active = true "
+            + "and (p.likeCount + p.commentCount) > 0 "
             + "order by (p.likeCount + p.commentCount) desc, p.createdAt desc, p.id desc")
     List<Post> findPopular(Pageable pageable);
 }

@@ -1,6 +1,7 @@
 package com.boogle.app.service;
 
 import com.boogle.app.dto.BookReviewResponse;
+import com.boogle.app.dto.MyBookReviewResponse;
 import com.boogle.app.entity.Book;
 import com.boogle.app.entity.BookReview;
 import com.boogle.app.entity.Member;
@@ -8,6 +9,8 @@ import com.boogle.app.exception.NotFoundException;
 import com.boogle.app.repository.BookRepository;
 import com.boogle.app.repository.BookReviewRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +30,10 @@ public class BookReviewService {
         return bookReviewRepository.findByBookIdOrderByCreatedAtDescIdDesc(bookId).stream()
                 .map(BookReviewResponse::new)
                 .toList();
+    }
+
+    public Page<MyBookReviewResponse> findMyReviews(Long memberId, Pageable pageable) {
+        return bookReviewRepository.findMyReviews(memberId, pageable);
     }
 
     @Transactional

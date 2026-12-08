@@ -15,9 +15,8 @@ import java.util.Optional;
 
 public interface BookRepository extends JpaRepository<Book, Long> {
 
-    @Override
     @EntityGraph(attributePaths = "member")
-    Page<Book> findAll(Pageable pageable);
+    Page<Book> findByLikeCountGreaterThan(int likeCount, Pageable pageable);
 
     @EntityGraph(attributePaths = "member")
     @Query("""
@@ -41,6 +40,22 @@ public interface BookRepository extends JpaRepository<Book, Long> {
 
     @EntityGraph(attributePaths = "member")
     Page<Book> findByMemberId(Long memberId, Pageable pageable);
+
+    @EntityGraph(attributePaths = "member")
+    @Query("""
+            select b from Book b join BookLike l on l.book = b
+            where l.member.id = :memberId
+            order by l.createdAt desc, l.id desc
+            """)
+    Page<Book> findLikedBooks(@Param("memberId") Long memberId, Pageable pageable);
+
+    @EntityGraph(attributePaths = "member")
+    @Query("""
+            select b from Book b join BookRating r on r.book = b
+            where r.member.id = :memberId
+            order by r.createdAt desc, r.id desc
+            """)
+    Page<Book> findRatedBooks(@Param("memberId") Long memberId, Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select b from Book b where b.id = :id")

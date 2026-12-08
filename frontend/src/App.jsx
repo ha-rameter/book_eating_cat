@@ -16,30 +16,40 @@ import { getMe, logout } from "./authApi";
 import SignupPage from "./components/pages/auth/SignupPage";
 import ConfirmModal from "./components/common/ConfirmModal";
 import MyPage from "./components/pages/mypage/MyPage";
+import NotFound from "./components/pages/NotFound";
 
 
-// 북적북적 화면 주소: /club, /club/free, /club/story/3, /club/write
+// 화면 주소: /, /book/3, /club, /club/free, /club/story/3, /club/write
 function readClubPath() {
   const parts = window.location.pathname
     .split("/")
     .filter((part) => part !== "");
-  if (parts[0] !== "club") {
-    return { page: "home", board: "POPULAR", postId: null };
+  if (parts.length === 0) {
+    return { page: "home", board: "POPULAR", postId: null, bookId: null };
   }
-  if (parts[1] === "story" && parts[2]) {
-    return { page: "post", board: "POPULAR", postId: Number(parts[2]) };
+  if (parts[0] === "book" && /^\d+$/.test(parts[1] ?? "") && parts.length === 2) {
+    return { page: "detail", board: "POPULAR", postId: null, bookId: Number(parts[1]) };
+  }
+  if (parts[0] !== "club") {
+    return { page: "notFound", board: "POPULAR", postId: null, bookId: null };
+  }
+  if (parts[1] === "story" && /^\d+$/.test(parts[2] ?? "")) {
+    return { page: "post", board: "POPULAR", postId: Number(parts[2]), bookId: null };
   }
   if (parts[1] === "write") {
-    return { page: "postWrite", board: "POPULAR", postId: null };
+    return { page: "postWrite", board: "POPULAR", postId: null, bookId: null };
   }
   return {
     page: "club",
     board: parts[1] ? parts[1].toUpperCase() : "POPULAR",
     postId: null,
+    bookId: null,
   };
 }
 
-function makeClubPath(page, board, postId) {
+function makeClubPath(page, board, postId, bookId) {
+  if (page === "notFound") return window.location.pathname;
+  if (page === "detail" && bookId) return `/book/${bookId}`;
   if (page === "club")
     return board === "POPULAR" ? "/club" : `/club/${board.toLowerCase()}`;
   if (page === "post") return `/club/story/${postId}`;
@@ -48,11 +58,24 @@ function makeClubPath(page, board, postId) {
   return "/";
 }
 
+const PAGE_TITLES = {
+  home: "부글",
+  register: "새 도서 등록 | 부글",
+  edit: "도서 수정 | 부글",
+  club: "북적북적 | 부글",
+  postWrite: "이야기 남기기 | 부글",
+  postEdit: "이야기 고치기 | 부글",
+  login: "로그인 | 부글",
+  signup: "회원가입 | 부글",
+  mypage: "내 서재 | 부글",
+  notFound: "페이지를 찾을 수 없어요 | 부글",
+};
+
 function App() {
   const [start] = useState(readClubPath);
   // 화면 전환: home, detail, register, edit, club, post, postWrite, postEdit
   const [page, setPage] = useState(start.page);
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState(start.bookId);
   const [editingBook, setEditingBook] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [homeScrolled, setHomeScrolled] = useState(false);
@@ -68,11 +91,15 @@ function App() {
   const [userChecked, setUserChecked] = useState(false);
 
   useEffect(() => {
-    const path = makeClubPath(page, clubBoard, selectedPostId);
+    const path = makeClubPath(page, clubBoard, selectedPostId, selectedId);
     if (window.location.pathname !== path) {
       window.history.pushState(null, "", path);
     }
-  }, [page, clubBoard, selectedPostId]);
+  }, [page, clubBoard, selectedPostId, selectedId]);
+
+  useEffect(() => {
+    if (PAGE_TITLES[page]) document.title = PAGE_TITLES[page];
+  }, [page]);
 
   // 브라우저 뒤로 가기, 앞으로 가기
   useEffect(() => {
@@ -81,6 +108,7 @@ function App() {
       setPage(next.page);
       setClubBoard(next.board);
       setSelectedPostId(next.postId);
+      setSelectedId(next.bookId);
     }
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
@@ -245,7 +273,6 @@ function App() {
     }
     try {
       const result = await likeBook(book.id, liked);
-      setNotice({ type: "success", text: result.liked ? "좋아요를 눌렀어요." : "좋아요를 취소했어요." });
       return { ...book, liked: result.liked, likeCount: result.likeCount };
     } catch (err) {
       setNotice({ type: "error", text: err.message });
@@ -408,6 +435,8 @@ function App() {
             onGoHome={goHome}
           />
         )}
+
+        {page === "notFound" && <NotFound onGoHome={goHome} />}
 
         {page === "mypage" && user && (
           <MyPage

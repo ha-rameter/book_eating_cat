@@ -13,6 +13,7 @@ import com.boogle.app.repository.BookRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,7 +43,7 @@ public class BookService {
 
     public Page<BookResponse> findPopularBooks(int page, int size, Long viewerId) {
         Sort order = Sort.by(Sort.Direction.DESC, "likeCount", "rating").and(RECENT_FIRST);
-        Page<Book> books = bookRepository.findAll(pageRequest(page, size, order));
+        Page<Book> books = bookRepository.findByLikeCountGreaterThan(0, pageRequest(page, size, order));
         return withViewerFeedback(books, viewerId);
     }
 
@@ -59,6 +60,14 @@ public class BookService {
     public Page<BookResponse> findMyBooks(int page, int size, Long memberId) {
         Page<Book> books = bookRepository.findByMemberId(memberId, pageRequest(page, size, RECENT_FIRST));
         return withViewerFeedback(books, memberId);
+    }
+
+    public Page<BookResponse> findMyLikedBooks(Long memberId, Pageable pageable) {
+        return withViewerFeedback(bookRepository.findLikedBooks(memberId, pageable), memberId);
+    }
+
+    public Page<BookResponse> findMyRatedBooks(Long memberId, Pageable pageable) {
+        return withViewerFeedback(bookRepository.findRatedBooks(memberId, pageable), memberId);
     }
 
     public BookResponse findById(Long id, Long memberId) {
@@ -97,6 +106,14 @@ public class BookService {
         Book book = getBook(id);
         AuthService.checkOwner(book.getMember(), member);
         bookRepository.delete(book);
+    }
+
+    public byte[] findCover(Long id) {
+        byte[] image = getBook(id).getImage();
+        if (image == null || image.length == 0) {
+            throw new NotFoundException("표지가 없는 도서입니다.");
+        }
+        return image;
     }
 
     private PageRequest pageRequest(int page, int size, Sort order) {
