@@ -1,15 +1,22 @@
 import { useEffect, useState } from "react";
-import { changeNickname, changePassword, getMyBooks, withdraw } from "../../../authApi";
+import { changeNickname, changePassword, getMyList, withdraw } from "../../../authApi";
 import WithdrawModal from "./WithdrawModal";
 import "./MyPage.css";
 
+const bookItem = (b) => ({ targetType: "book", targetId: b.id, title: b.title, sub: b.author });
+const postItem = (p) => ({ targetType: "post", targetId: p.id, title: p.title, sub: p.boardName });
+
 const TABS = [
-  { key: "books", label: "등록한 책" },
-  { key: "likes", label: "좋아요한 책" },
-  { key: "ratings", label: "내 별점" },
-  { key: "reviews", label: "내 리뷰" },
-  { key: "posts", label: "내 글" },
-  { key: "comments", label: "내 댓글" },
+  { key: "books", label: "등록한 책", url: "/books/mine?size=10", toItem: bookItem },
+  { key: "likes", label: "좋아요한 책", url: "/members/me/liked-books", toItem: bookItem },
+  { key: "likedPosts", label: "좋아요한 글", url: "/members/me/liked-posts", toItem: postItem },
+  { key: "ratings", label: "내 별점", url: "/members/me/ratings",
+    toItem: (b) => ({ ...bookItem(b), rating: b.myRating }) },
+  { key: "reviews", label: "내 리뷰", url: "/members/me/reviews",
+    toItem: (r) => ({ targetType: "book", targetId: r.bookId, title: r.bookTitle, sub: r.content }) },
+  { key: "posts", label: "내 글", url: "/members/me/posts", toItem: postItem },
+    { key: "comments", label: "내 덧글", url: "/members/me/comments",
+    toItem: (c) => ({ targetType: "post", targetId: c.postId, title: c.postTitle, sub: c.content }) },
 ];
 
 function formatDate(value) {
@@ -17,12 +24,14 @@ function formatDate(value) {
   return new Date(value).toLocaleDateString("ko-KR");
 }
 
-function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice }) {
+function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice, onGoPost }) {
   const isGoogle = user.provider === "GOOGLE";
 
   // 활동 탭
   const [tab, setTab] = useState("books");
-  const [myBooks, setMyBooks] = useState([]);
+  const [items, setItems] = useState([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [listError, setListError] = useState("");
 
   // 닉네임
@@ -42,12 +51,29 @@ function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice }) {
   // 탈퇴 모달
   const [withdrawOpen, setWithdrawOpen] = useState(false);
 
-  useEffect(() => {
-    if (tab !== "books") return;
-    getMyBooks()
-      .then((books) => { setMyBooks(books); setListError(""); })
-      .catch((err) => setListError(err.message));
+    useEffect(() => {
+    let ignore = false;
+    setItems([]);
+    setPage(1);
+    setTotal(0);
+    setListError("");
+    fetchTab(tab, 1)
+      .then((r) => { if (!ignore) { setItems(r.items); setTotal(r.total); } })
+      .catch((err) => { if (!ignore) setListError(err.message); });
+    return () => { ignore = true; };
   }, [tab]);
+
+  async function handleMore() {
+    const next = page + 1;
+    try {
+      const r = await fetchTab(tab, next);
+      setItems((prev) => [...prev, ...r.items]);
+      setPage(next);
+      setTotal(r.total);
+    } catch (err) {
+      setListError(err.message);
+    }
+  }
 
   async function handleNickname() {
     setNicknameError("");
@@ -84,9 +110,16 @@ function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice }) {
     onWithdrawn();
   }
 
+  async function fetchTab(key, page) {
+    const t = TABS.find((x) => x.key === key);
+    if (!t.url) return { items: [], total: 0 };
+    const { items, total } = await getMyList(t.url, page);
+    return { items: items.map(t.toItem), total };
+  }
+
   return (
     <div className="mypage">
-      {/* ② 프로필 카드 */}
+      {/* 프로필 카드 */}
       <section className="mypage-profile">
         <div className="mypage-avatar" aria-hidden="true">{user.username.charAt(0)}</div>
         <div>
@@ -96,7 +129,7 @@ function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice }) {
         </div>
       </section>
 
-      {/* ③ 활동 탭 */}
+      {/* 활동 탭 */}
       <div className="mypage-tabs" role="tablist">
         {TABS.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
@@ -106,23 +139,37 @@ function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice }) {
           </button>
         ))}
       </div>
-
-      {/* ④ 활동 목록 */}
+    
+      {/* 마이 페이지 리스트 */}
       <ul className="mypage-list">
-        {tab !== "books" && <li className="mypage-empty">준비 중이에요.</li>}
-        {tab === "books" && listError && <li className="mypage-empty">{listError}</li>}
-        {tab === "books" && !listError && myBooks.length === 0 && (
-          <li className="mypage-empty">아직 등록한 책이 없어요.</li>
+        {listError && <li className="mypage-empty">{listError}</li>}
+        {!listError && items.length === 0 && (
+          <li className="mypage-empty">아직 없어요.</li>
         )}
-        {tab === "books" && myBooks.map((book) => (
-          <li key={book.id}>
-            <button type="button" className="mypage-item" onClick={() => onGoDetail(book.id)}>
-              <span className="mypage-item-title">{book.title}</span>
-              <span className="mypage-item-sub">{book.author}</span>
+
+        {items.map((item, i) => (
+          <li key={`${item.targetType}-${item.targetId}-${i}`}>
+            <button type="button" className="mypage-item"
+              onClick={() => item.targetType === "post" ? onGoPost(item.targetId) : onGoDetail(item.targetId)}>
+              <span className="mypage-item-head">
+                <span className="mypage-item-title">{item.title}</span>
+                {item.rating != null && (
+                  <span className="mypage-stars" aria-label={`별점 ${item.rating}점`}>
+                    {"★".repeat(item.rating)}{"☆".repeat(5 - item.rating)}
+                  </span>
+                )}
+              </span>
+              <span className="mypage-item-sub">{item.sub}</span>
             </button>
           </li>
         ))}
       </ul>
+
+      {items.length < total && (
+        <button type="button" className="btn mypage-more" onClick={handleMore}>
+          더 보기 ({items.length}/{total})
+        </button>
+      )}
 
       {/* UI-17 회원 정보 */}
       <h3 className="mypage-section-title">회원 정보</h3>

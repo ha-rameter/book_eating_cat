@@ -444,6 +444,7 @@ function App() {
             onUserChange={setUser}
             onGoDetail={goDetail}
             onNotice={setNotice}
+            onGoPost={goPost}
             onWithdrawn={() => {
               setUser(null);
               goHome();

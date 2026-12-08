@@ -7,6 +7,7 @@ import com.boogle.app.dto.WithdrawRequest;
 import com.boogle.app.entity.Member;
 import com.boogle.app.service.AuthService;
 import com.boogle.app.service.MemberService;
+
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -44,4 +45,5 @@ public class MemberController {
         memberService.withdraw(member, req.getConfirm());
         session.invalidate();
     }
+    
 }

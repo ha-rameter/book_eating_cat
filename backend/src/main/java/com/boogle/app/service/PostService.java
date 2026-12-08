@@ -18,6 +18,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -145,5 +146,22 @@ public class PostService {
     public Post getPost(Long id) {
         return postRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("이야기를 찾을 수 없어요."));
+    }
+
+    // 마이페이지: 내가 좋아요한 글
+    @Transactional(readOnly = true)
+    public Page<PostResponse> findMyLikedPosts(Long memberId, Pageable pageable) {
+        return postRepository.findLikedPosts(memberId, pageable).map(post -> {
+            PostResponse response = new PostResponse(post, false);
+            response.setLiked(true);
+            return response;
+        });
+    }
+
+    // 마이페이지: 내가 쓴 글
+    @Transactional(readOnly = true)
+    public Page<PostResponse> findMyPosts(Long memberId, Pageable pageable) {
+        return postRepository.findMyPosts(memberId, pageable)
+                .map(post -> new PostResponse(post, false));
     }
 }

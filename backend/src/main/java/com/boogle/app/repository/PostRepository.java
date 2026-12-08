@@ -64,4 +64,15 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             + "and (p.likeCount + p.commentCount) > 0 "
             + "order by (p.likeCount + p.commentCount) desc, p.createdAt desc, p.id desc")
     List<Post> findPopular(Pageable pageable);
+
+    // 마이페이지: 내가 좋아요한 글
+    @EntityGraph(attributePaths = {"board", "member", "book"})
+    @Query("select p from Post p join PostLike l on l.post = p "
+            + "where l.member.id = :memberId order by l.createdAt desc, l.id desc")
+    Page<Post> findLikedPosts(@Param("memberId") Long memberId, Pageable pageable);
+
+    // 마이페이지: 내가 쓴 글
+    @EntityGraph(attributePaths = {"board", "member", "book"})
+    @Query("select p from Post p where p.member.id = :memberId order by p.createdAt desc, p.id desc")
+    Page<Post> findMyPosts(@Param("memberId") Long memberId, Pageable pageable);
 }
