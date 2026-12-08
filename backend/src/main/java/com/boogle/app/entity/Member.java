@@ -50,6 +50,10 @@ public class Member {
         return "ADMIN".equals(role);
     }
 
+    public boolean isDeleted() {
+        return "DELETED".equals(provider);
+    }
+
     public String getUsername() {
         return isAdmin() ? ADMIN_DISPLAY_NAME : username;
     }
