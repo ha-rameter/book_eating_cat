@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getBook } from '../../../api.js';
+import { coverImageSrc } from '../../../coverImage.js';
 import LikeButton from './LikeButton.jsx';
 import StarRating from './StarRating.jsx';
 import BookReviews from './BookReviews.jsx';
@@ -147,7 +148,7 @@ function BookDetail({ bookId, user, onLogin, onBack, onEdit, onDelete, onLike, o
           <div className="detail-cover">
             {book.coverImageUrl ? (
               <img
-                src={book.coverImageUrl}
+                src={coverImageSrc(book.coverImageUrl)}
                 alt={`${book.title} 표지`}
               />
             ) : (

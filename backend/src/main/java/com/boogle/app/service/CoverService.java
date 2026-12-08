@@ -1,6 +1,5 @@
 package com.boogle.app.service;
 
-import com.boogle.app.entity.Book;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -60,7 +59,7 @@ public class CoverService {
             for (JsonNode item : response.path("data")) {
                 String base64 = item.path("b64_json").stringValue("");
                 if (!base64.isBlank()) {
-                    images.add(Book.COVER_DATA_URL_PREFIX + base64.trim());
+                    images.add(base64.trim());
                 }
             }
         }

@@ -18,8 +18,6 @@ import java.util.Base64;
 @Setter
 @NoArgsConstructor
 public class Book {
-    public static final String COVER_DATA_URL_PREFIX = "data:image/png;base64,";
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -62,10 +60,10 @@ public class Book {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-    public String getImageUrl() {
+    public String getCoverBase64() {
         if (image == null || image.length == 0) {
             return null;
         }
-        return COVER_DATA_URL_PREFIX + Base64.getEncoder().encodeToString(image);
+        return Base64.getEncoder().encodeToString(image);
     }
 }

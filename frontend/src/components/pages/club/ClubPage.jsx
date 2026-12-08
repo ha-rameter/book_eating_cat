@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getBoards, getPopularPosts, getPosts } from '../../../api.js';
+import { coverImageSrc } from '../../../coverImage.js';
 import StateBox from '../main/StateBox';
 import './Club.css';
 
@@ -178,7 +179,7 @@ function ClubPage({ board, user, onChangeBoard, onOpenPost, onWrite }) {
       {!loading && !error && cards.length > 0 && (
         <div className="gallery">
           {cards.map((post, index) => {
-            const image = post.imageUrl || post.bookCoverUrl;
+            const image = post.imageUrl || coverImageSrc(post.bookCoverUrl);
             return (
               <button key={post.id} type="button" className="gallery-card" onClick={() => onOpenPost(post.id)}>
                 <div className={`gallery-visual${image ? '' : ' gallery-visual-text'}`} style={{ background: TINTS[post.id % TINTS.length] }}>
