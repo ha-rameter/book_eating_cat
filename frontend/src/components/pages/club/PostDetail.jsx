@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { deletePost, getPost } from '../../../api.js';
 import StateBox from '../main/StateBox';
 import ConfirmModal from '../../common/ConfirmModal';
+import LikeButton from '../detail/LikeButton.jsx';
 import './Club.css';
 
 // 이야기 상세 (POST-03, POST-06)
@@ -10,10 +11,12 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setCommentsOpen(false);
     getPost(postId)
       .then((data) => {
         if (!active) return;
@@ -28,6 +31,16 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
   }, [postId]);
 
   const canManage = Boolean(user) && post && (user.role === 'ADMIN' || user.id === post.memberId);
+
+  // 서버 연결 전에는 화면 안에서만 좋아요 상태를 바꾼다.
+  function handleLike(nextLiked) {
+    setPost((current) => ({
+      ...current,
+      liked: nextLiked,
+      likeCount: Math.max(0, (current.likeCount ?? 0) + (nextLiked ? 1 : -1)),
+    }));
+    return true;
+  }
 
   function handleDelete() {
     setDeleteOpen(true);
@@ -79,10 +92,6 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
       <div className="post-detail-content">{post.content}</div>
 
       <div className="post-detail-actions">
-        <span className="post-row-meta">
-          <span>♥ 마음 {post.likeCount}</span>
-          <span>덧글 {post.commentCount}</span>
-        </span>
         {canManage && (
           <>
             <button type="button" className="btn" onClick={() => onEdit(post)}>수정</button>
@@ -100,6 +109,40 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
         onConfirm={confirmDelete}
         onCancel={() => setDeleteOpen(false)}
       />
+      <div className="post-detail-engagement">
+        <LikeButton key={post.id} liked={post.liked} likeCount={post.likeCount} onLike={handleLike} />
+        <div className="like-btn">
+          <button
+            type="button"
+            className="btn detail-like-button post-comment-toggle"
+            aria-expanded={commentsOpen}
+            aria-controls="post-comments"
+            onClick={() => setCommentsOpen((open) => !open)}
+          >
+            덧글 {post.commentCount ?? 0}
+          </button>
+        </div>
+      </div>
+
+      {commentsOpen && (
+        <section id="post-comments" className="post-comments" aria-label="덧글 목록">
+          {(post.comments?.length ?? 0) === 0 ? (
+            <p className="post-comments-empty">아직 덧글이 달리지 않았어요.</p>
+          ) : (
+            <ul className="post-comments-list">
+              {post.comments.map((comment) => (
+                <li key={comment.id} className="post-comment">
+                  <div className="post-comment-meta">
+                    <strong>{comment.memberName}</strong>
+                    {comment.createdAt && <time>{new Date(comment.createdAt).toLocaleString('ko-KR')}</time>}
+                  </div>
+                  <p>{comment.content}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </article>
   );
 }
