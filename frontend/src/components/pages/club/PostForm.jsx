@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPost, getBoards, searchBooks, updatePost } from '../../../api.js';
 import { POST_CATEGORIES } from '../../../constants';
-import { coverImageSrc } from '../../../coverImage.js';
 import './Club.css';
 
 const TITLE_MAX = 200;
@@ -164,7 +163,7 @@ function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel, on
           </label>
           {book && (
             <p className="post-form-book">
-              {book.coverImageUrl && <img src={coverImageSrc(book.coverImageUrl)} alt="" className="post-form-book-cover" />}
+              {book.coverImageUrl && <img src={book.coverImageUrl} alt="" className="post-form-book-cover" />}
               <span>선택한 도서 <strong>{book.title}</strong>{book.author && <small> {book.author}</small>}</span>
               <button type="button" className="post-form-relink" onClick={() => setBook(null)}>다시 고르기</button>
             </p>
@@ -203,7 +202,7 @@ function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel, on
                         onClick={() => chooseBook(item)}
                       >
                         {item.coverImageUrl
-                          ? <img src={coverImageSrc(item.coverImageUrl)} alt="" className="post-form-book-cover" />
+                          ? <img src={item.coverImageUrl} alt="" className="post-form-book-cover" />
                           : <span className="post-form-book-cover is-empty" />}
                         <span className="post-form-book-text">
                           <strong>{highlight(item.title, bookKeyword.trim())}</strong>

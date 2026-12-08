@@ -22,7 +22,7 @@ class CoverServiceTest {
     private final CoverService service = new CoverService(client.build(), "test-key");
 
     @Test
-    void returnsTwoBase64ImagesFromOneGenerationRequest() {
+    void returnsTwoPngDataUrlsFromOneGenerationRequest() {
         server.expect(requestTo(URL))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header("Authorization", "Bearer test-key"))
@@ -35,7 +35,7 @@ class CoverServiceTest {
                         """, MediaType.APPLICATION_JSON));
 
         assertThat(service.generate("표지 프롬프트"))
-                .containsExactly("YQ==", "Yg==");
+                .containsExactly("data:image/png;base64,YQ==", "data:image/png;base64,Yg==");
         server.verify();
     }
 

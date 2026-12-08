@@ -48,7 +48,7 @@ public class BookResponse {
                 book.getContents(),
                 book.getCategory(),
                 book.getGenre(),
-                Objects.requireNonNullElse(book.getCoverBase64(), ""),
+                Objects.requireNonNullElse(book.getImageUrl(), ""),
                 book.getLikeCount(),
                 book.getRating(),
                 book.getRatingCount(),

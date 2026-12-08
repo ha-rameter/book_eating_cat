@@ -1,5 +1,7 @@
 package com.boogle.app.dto;
 
+import com.boogle.app.entity.Book;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 
@@ -20,7 +22,8 @@ public class BookRequest {
     @Size(max = 20, message = "장르 입력 길이는 20자 이하여야 합니다.")
     private String genre;
 
-    // 기존 API 필드명이며, 값은 PNG 이미지의 순수 Base64 문자열입니다.
+    @Pattern(regexp = "(?s)(?:" + Book.COVER_DATA_URL_PREFIX + ".+)?",
+            message = "표지는 PNG 데이터 URL 형식이어야 합니다.")
     private String coverImageUrl;
 
     public void setTitle(String title) {

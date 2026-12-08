@@ -31,7 +31,7 @@ class CoverControllerTest {
 
     @Test
     void returnsTwoCandidatesWhenAuthorIsOmitted() throws Exception {
-        List<String> images = List.of("AA==", "AQ==");
+        List<String> images = List.of("data:image/png;base64,AA==", "data:image/png;base64,AQ==");
         when(covers.generate(anyString())).thenReturn(images);
 
         mvc.perform(generate(BOOK)).andExpect(status().isOk())

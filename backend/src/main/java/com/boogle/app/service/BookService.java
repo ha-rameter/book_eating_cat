@@ -159,14 +159,14 @@ public class BookService {
         }
     }
 
-    private byte[] decodeCover(String base64) {
-        if (base64.isEmpty()) {
+    private byte[] decodeCover(String imageUrl) {
+        if (imageUrl.isEmpty()) {
             return null;
         }
         try {
-            return Base64.getDecoder().decode(base64);
+            return Base64.getDecoder().decode(imageUrl.substring(Book.COVER_DATA_URL_PREFIX.length()));
         } catch (IllegalArgumentException e) {
-            throw new BadRequestException("표지는 Base64 형식이어야 합니다.");
+            throw new BadRequestException("표지 이미지 데이터 형식 오류입니다.");
         }
     }
 

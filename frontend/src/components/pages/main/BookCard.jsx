@@ -1,5 +1,4 @@
 import LikeButton from '../detail/LikeButton';
-import { coverImageSrc } from '../../../coverImage.js';
 
 function highlight(title, keyword) {
   if (!keyword) return title;
@@ -34,7 +33,7 @@ function BookCard({ book, rank, keyword, onSelect, onLike }) {
         <span className="book-card-cover">
           {book.coverImageUrl ? (
             <img
-              src={coverImageSrc(book.coverImageUrl)}
+              src={book.coverImageUrl}
               alt={`${book.title} 표지`}
               loading="lazy"
             />
