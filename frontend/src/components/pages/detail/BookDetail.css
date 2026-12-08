@@ -200,47 +200,6 @@
   color: var(--like);
 }
 
-.detail-modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 20px;
-  background: rgba(0, 0, 0, 0.45);
-}
-
-.detail-delete-modal {
-  width: 100%;
-  max-width: 420px;
-  padding: 26px;
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.detail-delete-modal h3 {
-  margin: 0 0 10px;
-  font-size: 20px;
-}
-
-.detail-delete-modal p {
-  color: var(--muted);
-}
-
-.detail-modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 24px;
-}
-
-.detail-delete-confirm {
-  background: var(--danger);
-  color: white;
-  border-color: var(--danger);
-}
-
 @media (max-width: 760px) {
   .detail-layout {
     grid-template-columns: 1fr;

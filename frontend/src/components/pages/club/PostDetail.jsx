@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { deletePost, getPost } from '../../../api.js';
 import StateBox from '../main/StateBox';
+import ConfirmModal from '../../common/ConfirmModal';
 import './Club.css';
 
 // 이야기 상세 (POST-03, POST-06)
@@ -8,6 +9,7 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
   const [post, setPost] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -27,8 +29,12 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
 
   const canManage = Boolean(user) && post && (user.role === 'ADMIN' || user.id === post.memberId);
 
-  async function handleDelete() {
-    if (!window.confirm(`'${post.title}' 이야기를 지울까요?`)) return;
+  function handleDelete() {
+    setDeleteOpen(true);
+  }
+
+  async function confirmDelete() {
+    setDeleteOpen(false);
     try {
       await deletePost(post.id);
       onDeleted();
@@ -84,6 +90,16 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
           </>
         )}
       </div>
+
+      <ConfirmModal
+        open={deleteOpen}
+        title="이 이야기를 지울까요?"
+        message={`'${post.title}' 이야기를 지우면 다시 되돌릴 수 없어요.`}
+        confirmText="삭제"
+        danger
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteOpen(false)}
+      />
     </article>
   );
 }

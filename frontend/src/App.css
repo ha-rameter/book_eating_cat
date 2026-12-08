@@ -1137,3 +1137,65 @@ h3,
   .site-header-create { width: 38px; padding: 6px 0; font-size: 0; }
   .site-header-create span { font-size: 20px; }
 }
+
+.confirm-modal-root {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.confirm-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: rgba(20, 25, 23, 0.48);
+  cursor: default;
+}
+
+.confirm-modal {
+  position: relative;
+  width: min(400px, 100%);
+  padding: 28px 28px 22px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.18);
+}
+
+.confirm-modal h2 {
+  margin: 0;
+  font-family: 'Nanum Myeongjo', serif;
+  font-size: 21px;
+}
+
+.confirm-modal p {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+.confirm-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.btn-danger-fill {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.btn-danger-fill:not(:disabled):hover {
+  background: #fff;
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.confirm-modal .btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}

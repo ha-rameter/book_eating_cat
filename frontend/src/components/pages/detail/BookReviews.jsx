@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createBookReview, deleteBookReview, getBookReviews, updateBookReview } from '../../../api.js';
+import ConfirmModal from '../../common/ConfirmModal';
 import './BookReviews.css';
 
 const MAX_LENGTH = 500;
@@ -51,6 +52,7 @@ export default function BookReviews({ bookId, user, onLogin }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
+  const [deleteId, setDeleteId] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -83,7 +85,7 @@ export default function BookReviews({ bookId, user, onLogin }) {
   }
 
   async function removeReview(reviewId) {
-    if (!window.confirm('이 리뷰를 삭제할까요?')) return;
+    setDeleteId(null);
     setError('');
     setBusy(true);
     try {
@@ -128,7 +130,7 @@ export default function BookReviews({ bookId, user, onLogin }) {
                     {user && user.id === review.memberId && (
                       <div className="book-review-actions">
                         <button type="button" className="btn" onClick={() => setEditingId(review.id)} disabled={busy}>수정</button>
-                        <button type="button" className="btn btn-danger" onClick={() => removeReview(review.id)} disabled={busy}>삭제</button>
+                        <button type="button" className="btn btn-danger" onClick={() => setDeleteId(review.id)} disabled={busy}>삭제</button>
                       </div>
                     )}
                   </>
@@ -138,6 +140,15 @@ export default function BookReviews({ bookId, user, onLogin }) {
           </ul>
         </>
       )}
+      <ConfirmModal
+        open={deleteId !== null}
+        title="이 리뷰를 삭제할까요?"
+        message="삭제하면 되돌릴 수 없어요."
+        confirmText="삭제"
+        danger
+        onConfirm={() => removeReview(deleteId)}
+        onCancel={() => setDeleteId(null)}
+      />
     </section>
   );
 }
