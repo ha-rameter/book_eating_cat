@@ -15,6 +15,7 @@ import LoginPage from "./components/pages/auth/LoginPage";
 import { getMe, logout } from "./authApi";
 import SignupPage from "./components/pages/auth/SignupPage";
 import ConfirmModal from "./components/common/ConfirmModal";
+import MyPage from "./components/pages/mypage/MyPage";
 
 
 // 북적북적 화면 주소: /club, /club/free, /club/story/3, /club/write
@@ -195,6 +196,11 @@ function App() {
     setPage("login");
   }
 
+  function goMyPage() {
+  setPage("mypage");
+  setNotice(null);
+}
+
   // 처리 함수 자리 (API 설계서 번호)
   async function handleCreate(form) {
     try {
@@ -284,6 +290,7 @@ function App() {
         onGoRegister={goRegister}
         onGoLogin={goLogin}
         onLogout={handleLogout}
+        onGoMyPage={goMyPage}
       />
       <HamburgerMenu
         open={menuOpen}
@@ -394,6 +401,20 @@ function App() {
             }}
             onGoLogin={goLogin}
             onGoHome={goHome}
+          />
+        )}
+
+        {page === "mypage" && user && (
+          <MyPage
+            user={user}
+            onUserChange={setUser}
+            onGoDetail={goDetail}
+            onNotice={setNotice}
+            onWithdrawn={() => {
+              setUser(null);
+              goHome();
+              setNotice({ type: "success", text: "탈퇴했어요. 그동안 함께해 주셔서 고마워요." });
+            }}
           />
         )}
         

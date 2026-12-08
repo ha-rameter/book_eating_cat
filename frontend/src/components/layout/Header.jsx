@@ -1,6 +1,6 @@
 import { SERVICE_NAME } from '../../constants';
 
-function Header({ onMenuOpen, onGoHome, onGoRegister, user, onGoLogin, onLogout }) {
+function Header({ onMenuOpen, onGoHome, onGoRegister, user, onGoLogin, onLogout, onGoMyPage }) {
   return (
     <header className="site-header">
       <div className="site-header-inner">
@@ -15,7 +15,7 @@ function Header({ onMenuOpen, onGoHome, onGoRegister, user, onGoLogin, onLogout 
         <div className="site-header-actions">
           {user ? (
             <>
-              <span className="site-header-user">{user.username}님</span>
+              <button className="site-header-user" type="button" onClick={onGoMyPage}>{user.username}님</button>
               <button className="btn" type="button" onClick={onLogout}>로그아웃</button>
             </>
           ) : (

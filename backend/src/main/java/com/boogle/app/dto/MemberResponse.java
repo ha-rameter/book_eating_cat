@@ -2,6 +2,7 @@ package com.boogle.app.dto;
 
 import com.boogle.app.entity.Member;
 import lombok.Getter;
+import java.time.LocalDateTime;
 
 @Getter
 public class MemberResponse {
@@ -11,6 +12,7 @@ public class MemberResponse {
     private final String username;  // 닉네임
     private final String role;      // USER / ADMIN
     private final String provider;  // LOCAL / GOOGLE
+    private final LocalDateTime createdAt;  // 가입일
 
     public MemberResponse(Member member) {
         this.id = member.getId();
@@ -19,5 +21,6 @@ public class MemberResponse {
         this.username = member.getUsername();
         this.role = member.getRole();
         this.provider = member.getProvider();
+        this.createdAt = member.getCreatedAt();
     }
 }

@@ -56,3 +56,48 @@ export async function signup(loginId, password, username) {
   }
   return data;
 }
+
+async function failWith(res, fallback) {
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 400) return new Error(data.message || fallback);
+  if (res.status === 401) return new Error("로그인이 필요해요.");
+  return new Error(fallback);
+}
+
+// 닉네임 변경
+export async function changeNickname(username) {
+  const res = await fetch("/members/me/nickname", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username }),
+  });
+  if (!res.ok) throw await failWith(res, "닉네임을 바꾸지 못했어요.");
+  return res.json();
+}
+
+// 비밀번호 변경
+export async function changePassword(currentPassword, newPassword) {
+  const res = await fetch("/members/me/password", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+  if (!res.ok) throw await failWith(res, "비밀번호를 바꾸지 못했어요.");
+}
+
+// 회원 탈퇴 (일반: 비밀번호, 구글: 닉네임)
+export async function withdraw(confirm) {
+  const res = await fetch("/members/me", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ confirm }),
+  });
+  if (!res.ok) throw await failWith(res, "탈퇴하지 못했어요.");
+}
+
+// 내가 등록한 책
+export async function getMyBooks() {
+  const res = await fetch("/books/mine");
+  if (!res.ok) throw await failWith(res, "등록한 책을 불러오지 못했어요.");
+  return res.json();
+}
