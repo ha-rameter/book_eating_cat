@@ -31,3 +31,28 @@ export async function login(loginId, password) {
     }
     return data;
 }
+
+// 아이디 중복 확인
+export async function checkLoginId(loginId) {
+  const res = await fetch(`/auth/check-login-id?loginId=${encodeURIComponent(loginId)}`);
+  if (!res.ok) throw new Error("아이디를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.");
+  const data = await res.json();
+  return data.available;
+}
+
+// 회원가입
+export async function signup(loginId, password, username) {
+  const res = await fetch("/auth/signup", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ loginId, password, username }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 400 || res.status === 409) {
+      throw new Error(data.message || "입력값을 다시 확인해 주세요.");
+    }
+    throw new Error("가입 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.");
+  }
+  return data;
+}
