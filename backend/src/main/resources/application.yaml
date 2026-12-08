@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: boogle-app
+  datasource:
+    url: jdbc:h2:mem:boogle
+    username: sa
+    password:
+  config:
+    import: optional:file:.env[.properties]
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope: openid,profile,email
+
+app:
+  admin-emails: ${ADMIN_EMAILS:}

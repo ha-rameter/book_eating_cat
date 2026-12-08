@@ -1,0 +1,409 @@
+import { useState, useEffect } from "react";
+import "./App.css";
+import Header from "./components/layout/Header";
+import HamburgerMenu from "./components/layout/HamburgerMenu";
+import Footer from "./components/layout/Footer";
+import HomePage from "./components/pages/main/HomePage";
+import HomeHero from "./components/pages/main/HomeHero";
+import BookDetail from "./components/pages/detail/BookDetail";
+import BookForm from "./components/pages/form/BookForm";
+import ClubPage from "./components/pages/club/ClubPage";
+import PostDetail from "./components/pages/club/PostDetail";
+import PostForm from "./components/pages/club/PostForm";
+import { createBook, deleteBook, likeBook, rateBook, removeBookRating, updateBook } from "./api.js";
+import LoginPage from "./components/pages/auth/LoginPage";
+import { getMe, logout } from "./authApi";
+
+
+// 북적북적 화면 주소: /club, /club/free, /club/story/3, /club/write
+function readClubPath() {
+  const parts = window.location.pathname
+    .split("/")
+    .filter((part) => part !== "");
+  if (parts[0] !== "club") {
+    return { page: "home", board: "POPULAR", postId: null };
+  }
+  if (parts[1] === "story" && parts[2]) {
+    return { page: "post", board: "POPULAR", postId: Number(parts[2]) };
+  }
+  if (parts[1] === "write") {
+    return { page: "postWrite", board: "POPULAR", postId: null };
+  }
+  return {
+    page: "club",
+    board: parts[1] ? parts[1].toUpperCase() : "POPULAR",
+    postId: null,
+  };
+}
+
+function makeClubPath(page, board, postId) {
+  if (page === "club")
+    return board === "POPULAR" ? "/club" : `/club/${board.toLowerCase()}`;
+  if (page === "post") return `/club/story/${postId}`;
+  if (page === "postWrite") return "/club/write";
+  if (page === "postEdit") return `/club/story/${postId}/edit`;
+  return "/";
+}
+
+function App() {
+  const [start] = useState(readClubPath);
+  // 화면 전환: home, detail, register, edit, club, post, postWrite, postEdit
+  const [page, setPage] = useState(start.page);
+  const [selectedId, setSelectedId] = useState(null);
+  const [editingBook, setEditingBook] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [homeScrolled, setHomeScrolled] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+  const [clubBoard, setClubBoard] = useState(start.board);
+  const [selectedPostId, setSelectedPostId] = useState(start.postId);
+  const [editingPost, setEditingPost] = useState(null);
+  // 성공, 실패 알림 { type: 'success' 또는 'error', text }
+  const [notice, setNotice] = useState(null);
+  // 로그인한 사용자 정보 게스트는 null
+  const [user, setUser] = useState(null);
+  const [userChecked, setUserChecked] = useState(false);
+
+  useEffect(() => {
+    const path = makeClubPath(page, clubBoard, selectedPostId);
+    if (window.location.pathname !== path) {
+      window.history.pushState(null, "", path);
+    }
+  }, [page, clubBoard, selectedPostId]);
+
+  // 브라우저 뒤로 가기, 앞으로 가기
+  useEffect(() => {
+    function handlePopState() {
+      const next = readClubPath();
+      setPage(next.page);
+      setClubBoard(next.board);
+      setSelectedPostId(next.postId);
+    }
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 3000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  useEffect(() => {
+    if (page !== "home") return;
+    function updateHeader() {
+      const content = document.getElementById("main-content");
+      const header = document.querySelector(".site-header");
+      if (content && header) {
+        setHomeScrolled(
+          window.scrollY >= content.offsetTop - header.offsetHeight,
+        );
+      }
+    }
+    updateHeader();
+    window.addEventListener("scroll", updateHeader, { passive: true });
+    window.addEventListener("resize", updateHeader);
+    return () => {
+      window.removeEventListener("scroll", updateHeader);
+      window.removeEventListener("resize", updateHeader);
+    };
+  }, [page]);
+
+  useEffect(() => {
+    function updateBackToTop() {
+      setShowBackToTop(window.scrollY > 200);
+    }
+    updateBackToTop();
+    window.addEventListener("scroll", updateBackToTop, { passive: true });
+    return () => window.removeEventListener("scroll", updateBackToTop);
+  }, []);
+
+  useEffect(() => {
+    getMe().then(setUser).catch(() => setUser(null)).finally(() => setUserChecked(true));
+  }, []);
+
+  // 로그인 없이 글쓰기 주소로 들어오면 로그인 화면으로 보낸다
+  useEffect(() => {
+    if (userChecked && !user && (page === "postWrite" || page === "postEdit")) {
+      setPage("login");
+      setNotice({ type: "error", text: "로그인이 필요해요." });
+    }
+  }, [userChecked, user, page]);
+
+  function goHome() {
+    setPage("home");
+    setSelectedId(null);
+    setNotice(null);
+  }
+
+  function goDetail(id) {
+    setSelectedId(id);
+    setEditingBook(null);
+    setNotice(null);
+    setPage("detail");
+  }
+
+  function needLogin(text) {
+    setPage("login");
+    setNotice({ type: "error", text });
+  }
+
+  function goRegister() {
+    if (!user) {
+      needLogin("로그인이 필요해요. 로그인한 뒤 도서를 등록할 수 있어요.");
+      return;
+    }
+    setPage("register");
+  }
+
+  // 상세 화면에서 읽어 온 책을 수정 폼의 초기값으로 사용한다.
+  function goEdit(id, book) {
+    setSelectedId(id);
+    setEditingBook(book);
+    setPage("edit");
+  }
+
+  function goClub(board) {
+    if (board) setClubBoard(board);
+    setSelectedPostId(null);
+    setPage("club");
+  }
+
+  function goPost(id) {
+    setSelectedPostId(id);
+    setPage("post");
+  }
+
+  function goPostWrite() {
+    if (!user) {
+      setPage("login");
+      setNotice({ type: "error", text: "로그인이 필요해요. 로그인한 뒤 이야기를 남길 수 있어요." });
+      return;
+    }
+    setEditingPost(null);
+    setPage("postWrite");
+  }
+
+  function goPostEdit(post) {
+    setEditingPost(post);
+    setPage("postEdit");
+  }
+
+  function goLogin() {
+    setPage("login");
+  }
+
+  // 처리 함수 자리 (API 설계서 번호)
+  async function handleCreate(form) {
+    try {
+      const book = await createBook(form);
+      goDetail(book.id);
+      setNotice({ type: "success", text: "도서를 등록했어요." });
+    } catch (err) {
+      setNotice({ type: "error", text: err.message || "도서를 등록하지 못했어요. 다시 시도해 주세요." });
+    }
+  }
+  async function handleUpdate(id, changes) {
+    try {
+      if (Object.keys(changes).length > 0) {
+        await updateBook(id, changes);
+      }
+      goDetail(id);
+      setNotice({ type: "success", text: "도서 정보를 수정했어요." });
+    } catch (err) {
+      setNotice({ type: "error", text: err.message || "도서 정보를 저장하지 못했어요. 다시 시도해 주세요." });
+    }
+  }
+  async function handleDelete(id) {
+    try {
+      await deleteBook(id);
+      goHome();
+      setNotice({ type: "success", text: "도서를 삭제했어요." });
+    } catch (err) {
+      setNotice({ type: "error", text: err.message || "도서를 삭제하지 못했어요. 다시 시도해 주세요." });
+    }
+  }
+
+  async function handleLike(book, liked) {
+    // API-10
+    if (!user) {
+      needLogin("로그인이 필요해요. 로그인한 뒤 좋아요를 누를 수 있어요.");
+      return null;
+    }
+    try {
+      const result = await likeBook(book.id, liked);
+      setNotice({ type: "success", text: result.liked ? "좋아요를 눌렀어요." : "좋아요를 취소했어요." });
+      return { ...book, liked: result.liked, likeCount: result.likeCount };
+    } catch (err) {
+      setNotice({ type: "error", text: err.message });
+      return null;
+    }
+  }
+
+  async function handleRate(bookId, score) {
+    if (!user) {
+      needLogin("로그인이 필요해요. 로그인한 뒤 별점을 남길 수 있어요.");
+      return null;
+    }
+    try {
+      const result = score === null ? await removeBookRating(bookId) : await rateBook(bookId, score);
+      setNotice({ type: "success", text: score === null ? "별점을 취소했어요." : "별점을 저장했어요." });
+      return result;
+    } catch (err) {
+      setNotice({ type: "error", text: err.message });
+      return null;
+    }
+  }
+
+  async function handleLogout() {
+    if (!window.confirm("로그아웃할까요?")) return;
+    
+    try {
+      await logout();
+      setUser(null);
+      goHome();
+      setNotice({ type: "success", text: "로그아웃했어요." });
+    } catch {
+      setNotice({ type: "error", text: "로그아웃하지 못했어요. 다시 시도해 주세요." });
+    }
+  }
+
+  return (
+    <div
+      className={`app${page === "home" ? " app-home" : ""}${homeScrolled && page === "home" ? " app-home-scrolled" : ""}`}
+    >
+      <Header
+        user={user}
+        onMenuOpen={() => setMenuOpen(true)}
+        onGoHome={() => window.location.assign("/")}
+        onGoRegister={goRegister}
+        onGoLogin={goLogin}
+        onLogout={handleLogout}
+      />
+      <HamburgerMenu
+        open={menuOpen}
+        current={page}
+        onClose={() => setMenuOpen(false)}
+        onNavigate={setPage}
+      />
+      {notice && (
+        <div className={`notice notice-${notice.type}`}>{notice.text}</div>
+      )}
+
+      {page === "home" && <HomeHero disabled={menuOpen} />}
+      <main className="main" id="main-content" tabIndex={-1}>
+        {page === "home" && (
+          <HomePage
+            onSelect={goDetail}
+            onRegister={goRegister}
+            onLike={handleLike}
+          />
+        )}
+
+        {page === "detail" && (
+          <BookDetail
+            bookId={selectedId}
+            user={user}
+            onLogin={goLogin}
+            onBack={goHome}
+            onEdit={goEdit}
+            onDelete={handleDelete}
+            onLike={handleLike}
+            onRate={handleRate}
+          />
+        )}
+
+        {page === "register" && (
+          <BookForm mode="register" onSubmit={handleCreate} onCancel={goHome} />
+        )}
+
+        {page === "club" && (
+          <ClubPage
+            board={clubBoard}
+            user={user}
+            onChangeBoard={goClub}
+            onOpenPost={goPost}
+            onWrite={goPostWrite}
+          />
+        )}
+
+        {page === "post" && (
+          <PostDetail
+            postId={selectedPostId}
+            user={user}
+            onBack={() => goClub()}
+            onEdit={goPostEdit}
+            onDeleted={() => {
+              goClub();
+              setNotice({ type: "success", text: "이야기를 지웠어요." });
+            }}
+            onError={(text) => setNotice({ type: "error", text })}
+          />
+        )}
+
+        {(page === "postWrite" || page === "postEdit") && (
+          <PostForm
+            mode={page === "postWrite" ? "create" : "edit"}
+            user={user}
+            onGoRegister={goRegister}
+            defaultBoard={clubBoard}
+            initialPost={editingPost}
+            onSaved={(post) => {
+              goPost(post.id);
+              setNotice({
+                type: "success",
+                text:
+                  page === "postWrite"
+                    ? "이야기를 남겼어요."
+                    : "이야기를 고쳤어요.",
+              });
+            }}
+            onCancel={() =>
+              page === "postEdit" ? goPost(editingPost.id) : goClub()
+            }
+          />
+        )}
+
+        {page === "edit" && (
+          <BookForm
+            mode="edit"
+            initialBook={editingBook}
+            onSubmit={(changes) => handleUpdate(selectedId, changes)}
+            onCancel={() => goDetail(selectedId)}
+          />
+        )}
+
+        {page === "login" && (
+          <LoginPage
+            onLoginSuccess={(member) => { setUser(member); goHome(); }}
+            onGoSignup={() => setPage("signup")}
+            onGoHome={goHome}
+          />
+        )}
+
+      </main>
+
+      {showBackToTop && !menuOpen && (
+        <button
+          className="back-to-top"
+          type="button"
+          aria-label="맨 위로 가기"
+          onClick={() =>
+            window.scrollTo({
+              top: 0,
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                .matches
+                ? "instant"
+                : "smooth",
+            })
+          }
+        >
+          <span aria-hidden="true">↥</span>
+        </button>
+      )}
+
+      <Footer />
+    </div>
+  );
+}
+
+export default App;

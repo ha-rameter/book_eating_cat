@@ -1,0 +1,263 @@
+// API 주소 상수
+export const API_URL = "/books";
+export const OPENAI_IMAGE_API_URL =
+  "https://api.openai.com/v1/images/generations";
+
+// 표지 생성 고정 설정 (화면에서 고르지 않음)
+export const COVER_SETTINGS = {
+  model: "gpt-image-2",
+  n: 2,
+  size: "1024x1536",
+  quality: "low",
+  output_format: "png",
+};
+
+// 아래 함수는 API 설계서 번호대로 채우기
+// fetch는 404, 500에도 에러를 던지지 않으니 res.ok 확인 후 throw
+
+// API-01 인기 도서 10권 (좋아요, 별점, 최신 등록순)
+export async function getPopularBooks() {
+  const res = await fetch(`${API_URL}/popular`);
+  if (!res.ok) {
+    throw await readError(res, "인기 도서를 불러오지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// API-02, 05, 06 최신 등록순 5권씩 (구분, 장르 조건), X-Total-Count로 전체 권수
+export async function getLatestBooks(page, category, genre) {
+  let url = `${API_URL}?page=${page}&size=5`;
+  if (category !== "") {
+    url = url + `&category=${encodeURIComponent(category)}`;
+  }
+  if (genre !== "") {
+    url = url + `&genre=${encodeURIComponent(genre)}`;
+  }
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw await readError(res, "도서 목록을 불러오지 못했습니다.");
+  }
+  const books = await res.json();
+  const total = Number(res.headers.get("X-Total-Count"));
+  return { books: books, total: total };
+}
+
+// API-03, 04 제목 또는 저자 검색 (좋아요 많은 순)
+export async function searchBooks(type, keyword, size = 100) {
+  const field = type === "author" ? "author" : "title";
+  const res = await fetch(`${API_URL}/search?${field}=${encodeURIComponent(keyword)}&size=${size}`);
+  if (!res.ok) {
+    throw await readError(res, "검색하지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// API-07 상세
+export async function getBook(id) {
+  const res = await fetch(`${API_URL}/${id}`);
+  if (!res.ok) {
+    throw await readError(res, "도서 정보를 불러오지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// API-08 등록 (로그인 필요)
+export async function createBook(book) {
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(book),
+  });
+  if (!res.ok) {
+    throw await readError(res, "도서 등록에 실패했습니다.");
+  }
+  return await res.json();
+}
+
+// API-09 수정 (등록한 본인, 관리자), 바뀐 필드만 PATCH
+export async function updateBook(id, changes) {
+  const res = await fetch(`${API_URL}/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes),
+  });
+  if (!res.ok) {
+    throw await readError(res, "도서 정보 수정에 실패했습니다.");
+  }
+  return await res.json();
+}
+
+// API-10 좋아요, 취소 (로그인 필요)
+export async function likeBook(id, liked) {
+  const res = await fetch(`${API_URL}/${id}/likes`, { method: liked ? "POST" : "DELETE" });
+  if (!res.ok) {
+    throw await readError(res, "좋아요를 저장하지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// 내 별점 등록·변경
+export async function rateBook(id, rating) {
+  const res = await fetch(`${API_URL}/${id}/rating`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rating }),
+  });
+  if (!res.ok) {
+    throw await readError(res, "별점을 저장하지 못했습니다.");
+  }
+  return await res.json();
+}
+
+export async function removeBookRating(id) {
+  const res = await fetch(`${API_URL}/${id}/rating`, { method: "DELETE" });
+  if (!res.ok) {
+    throw await readError(res, "별점을 취소하지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// API-11 삭제 (등록한 본인, 관리자)
+export async function deleteBook(id) {
+  const res = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+  if (!res.ok) {
+    throw await readError(res, "도서 삭제에 실패했습니다.");
+  }
+}
+
+export async function getBookReviews(bookId) {
+  const res = await fetch(`${API_URL}/${bookId}/reviews`);
+  if (!res.ok) throw await readError(res, "리뷰를 불러오지 못했습니다.");
+  return res.json();
+}
+
+export async function createBookReview(bookId, content) {
+  const res = await fetch(`${API_URL}/${bookId}/reviews`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content }),
+  });
+  if (!res.ok) throw await readError(res, "리뷰를 등록하지 못했습니다.");
+  return res.json();
+}
+
+export async function updateBookReview(reviewId, content) {
+  const res = await fetch(`/reviews/${reviewId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content }),
+  });
+  if (!res.ok) throw await readError(res, "리뷰를 수정하지 못했습니다.");
+  return res.json();
+}
+
+export async function deleteBookReview(reviewId) {
+  const res = await fetch(`/reviews/${reviewId}`, { method: "DELETE" });
+  if (!res.ok) throw await readError(res, "리뷰를 삭제하지 못했습니다.");
+}
+
+// API-13 표지 후보 2장 생성, Data URL 배열로 돌려주기
+export async function generateCovers(book) {
+  const { title, author, contents, category, genre } = book;
+  const response = await fetch("/api/covers", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, author, contents, category, genre }),
+  }).catch(() => {
+    throw new Error(
+      "표지 서버에 연결할 수 없어요. 서버가 실행 중인지 확인해 주세요.",
+    );
+  });
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(data?.error || "표지 서버에 연결할 수 없어요. 서버가 실행 중인지 확인해 주세요.");
+  }
+  if (!Array.isArray(data?.images) || data.images.length !== COVER_SETTINGS.n) {
+    throw new Error("표지 후보 두 장을 받지 못했어요.");
+  }
+  return data.images;
+}
+
+// 북적북적 게시판, 게시글 API (스프링 백엔드 8080)
+// 서버가 보내 준 message가 있으면 그 문구를 에러로 던진다
+async function readError(res, fallbackMessage) {
+  const data = await res.json().catch(() => null);
+  return new Error(data?.message || fallbackMessage);
+}
+
+// BOARD-01 게시판 목록
+export async function getBoards() {
+  const res = await fetch("/boards");
+  if (!res.ok) {
+    throw await readError(res, "게시판 목록을 불러오지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// POST-01 이야기 목록 (알림말 먼저, 최신순), X-Total-Count로 전체 수
+export async function getPosts(boardCode, page, searchType, keyword) {
+  let url = `/posts?board=${boardCode}&page=${page}&size=10`;
+  if (keyword) {
+    url = url + `&searchType=${searchType}&keyword=${encodeURIComponent(keyword)}`;
+  }
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw await readError(res, "이야기를 불러오지 못했습니다.");
+  }
+  const posts = await res.json();
+  const total = Number(res.headers.get("X-Total-Count"));
+  return { posts: posts, total: total };
+}
+
+// POST-02 북적이는 이야기
+export async function getPopularPosts() {
+  const res = await fetch("/posts/popular?size=10");
+  if (!res.ok) {
+    throw await readError(res, "북적이는 이야기를 불러오지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// POST-03 이야기 상세
+export async function getPost(id) {
+  const res = await fetch(`/posts/${id}`);
+  if (!res.ok) {
+    throw await readError(res, "이야기를 불러오지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// POST-04 이야기 남기기
+export async function createPost(post) {
+  const res = await fetch("/posts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(post),
+  });
+  if (!res.ok) {
+    throw await readError(res, "이야기를 저장하지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// POST-05 이야기 고치기
+export async function updatePost(id, changes) {
+  const res = await fetch(`/posts/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes),
+  });
+  if (!res.ok) {
+    throw await readError(res, "이야기를 고치지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// POST-06 이야기 지우기
+export async function deletePost(id) {
+  const res = await fetch(`/posts/${id}`, { method: "DELETE" });
+  if (!res.ok) {
+    throw await readError(res, "이야기를 지우지 못했습니다.");
+  }
+}
