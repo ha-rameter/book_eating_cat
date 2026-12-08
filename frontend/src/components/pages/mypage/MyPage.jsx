@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { changeNickname, changePassword, getMyList, withdraw } from "../../../authApi";
 import WithdrawModal from "./WithdrawModal";
+import ReportList from "./ReportList";
 import "./MyPage.css";
 
 const bookItem = (b) => ({ targetType: "book", targetId: b.id, title: b.title, sub: b.author });
@@ -28,7 +29,12 @@ function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice, onGoPos
   const isGoogle = user.provider === "GOOGLE";
 
   // 활동 탭
-  const [tab, setTab] = useState("books");
+  const isAdmin = user.role === "ADMIN";
+  const tabs = isAdmin ? [...TABS, { key: "reports", label: "신고 항목" }] : TABS;
+  const [tab, setTab] = useState(() => {
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    return requested === "reports" && isAdmin ? "reports" : "books";
+  });
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -52,6 +58,7 @@ function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice, onGoPos
   const [withdrawOpen, setWithdrawOpen] = useState(false);
 
     useEffect(() => {
+    if (tab === "reports") return undefined;
     let ignore = false;
     setItems([]);
     setPage(1);
@@ -131,7 +138,7 @@ function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice, onGoPos
 
       {/* 활동 탭 */}
       <div className="mypage-tabs" role="tablist">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
             className={`mypage-tab${tab === t.key ? " is-active" : ""}`}
             onClick={() => setTab(t.key)}>
@@ -141,6 +148,8 @@ function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice, onGoPos
       </div>
     
       {/* 마이 페이지 리스트 */}
+      {tab === "reports" && <ReportList onOpenPost={onGoPost} onNotice={onNotice} />}
+      {tab !== "reports" && (
       <ul className="mypage-list">
         {listError && <li className="mypage-empty">{listError}</li>}
         {!listError && items.length === 0 && (
@@ -164,8 +173,9 @@ function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice, onGoPos
           </li>
         ))}
       </ul>
+      )}
 
-      {items.length < total && (
+      {tab !== "reports" && items.length < total && (
         <button type="button" className="btn mypage-more" onClick={handleMore}>
           더 보기 ({items.length}/{total})
         </button>

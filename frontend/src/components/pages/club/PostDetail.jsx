@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { createPostComment, deletePost, deletePostComment, getPost, getPostComments, likePost, updatePostComment } from '../../../api.js';
+import { createPostComment, deletePost, deletePostComment, getPost, getPostComments, likePost, reportPost, updatePostComment } from '../../../api.js';
 import StateBox from '../main/StateBox';
 import ConfirmModal from '../../common/ConfirmModal';
 import LikeButton from '../detail/LikeButton.jsx';
-import ShareButton from '../../common/ShareButton';
+import ReportModal from './ReportModal';
+import PostImages from './PostImages';
 import './Club.css';
 
 function wrapCommentContent(content) {
@@ -18,12 +19,13 @@ function wrapCommentContent(content) {
 }
 
 // 이야기 상세 (POST-03, POST-06)
-function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
+function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError, onNotice, onNeedLogin, onOpenWriter }) {
   const [post, setPost] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [comments, setComments] = useState(null);
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentsError, setCommentsError] = useState('');
@@ -90,6 +92,25 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
     } catch (err) {
       onError(err.message);
       return false;
+    }
+  }
+
+  function openReport() {
+    if (!user) {
+      onNeedLogin('로그인이 필요해요. 로그인한 뒤 신고할 수 있어요.');
+      return;
+    }
+    setReportOpen(true);
+  }
+
+  async function submitReport(reason, detail) {
+    try {
+      await reportPost(post.id, reason, detail);
+      setReportOpen(false);
+      onNotice({ type: 'success', text: '신고를 접수했어요. 관리자가 확인할게요.' });
+    } catch (err) {
+      setReportOpen(false);
+      onError(err.message);
     }
   }
 
@@ -185,8 +206,13 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
         {post.notice && <span className="post-row-badge">알림말</span>}
         {post.category && <span className="post-row-category">{post.category}</span>}
         <h1>{post.title}</h1>
+        {post.hidden && <p className="post-hidden-banner">신고가 접수되어 가려진 이야기예요. 관리자에게만 보여요.</p>}
         <div className="post-row-meta">
-          <span>{post.memberName}</span>
+          <span>
+            {post.memberId
+              ? <button type="button" className="writer-link" onClick={() => onOpenWriter(post.memberId)}>{post.memberName}</button>
+              : post.memberName}
+          </span>
           <span>{new Date(post.createdAt).toLocaleString('ko-KR')}</span>
         </div>
       </header>
@@ -197,9 +223,14 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
         </p>
       )}
 
+      <PostImages images={post.images} />
+
       <div className="post-detail-content">{post.content}</div>
 
       <div className="post-detail-actions">
+        {!(user && user.id === post.memberId) && (
+          <button type="button" className="btn post-report-button" onClick={openReport}>신고</button>
+        )}
         {canManage && (
           <>
             <button type="button" className="btn" onClick={() => onEdit(post)}>수정</button>
@@ -207,6 +238,8 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
           </>
         )}
       </div>
+
+      <ReportModal open={reportOpen} onSubmit={submitReport} onCancel={() => setReportOpen(false)} />
 
       <ConfirmModal
         open={deleteOpen}
@@ -219,7 +252,6 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
       />
       <div className="post-detail-engagement">
         <LikeButton key={post.id} liked={post.liked} likeCount={post.likeCount} onLike={handleLike} />
-        <ShareButton />
         <div className="like-btn">
           <button
             type="button"

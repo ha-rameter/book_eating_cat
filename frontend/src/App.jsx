@@ -17,6 +17,7 @@ import SignupPage from "./components/pages/auth/SignupPage";
 import ConfirmModal from "./components/common/ConfirmModal";
 import MyPage from "./components/pages/mypage/MyPage";
 import NotFound from "./components/pages/NotFound";
+import WriterPage from "./components/pages/writer/WriterPage";
 
 
 // 화면 주소: /, /book/3, /club, /club/free, /club/story/3, /club/write
@@ -27,17 +28,29 @@ function readClubPath() {
   if (parts.length === 0) {
     return { page: "home", board: "POPULAR", postId: null, bookId: null };
   }
+  if (parts[0] === "writer" && /^\d+$/.test(parts[1] ?? "") && parts.length === 2) {
+    return { page: "writer", board: "POPULAR", postId: null, bookId: null, writerId: Number(parts[1]) };
+  }
+  if (parts[0] === "mypage" && parts.length === 1) {
+    return { page: "mypage", board: "POPULAR", postId: null, bookId: null };
+  }
   if (parts[0] === "book" && /^\d+$/.test(parts[1] ?? "") && parts.length === 2) {
     return { page: "detail", board: "POPULAR", postId: null, bookId: Number(parts[1]) };
   }
   if (parts[0] !== "club") {
     return { page: "notFound", board: "POPULAR", postId: null, bookId: null };
   }
-  if (parts[1] === "story" && /^\d+$/.test(parts[2] ?? "")) {
-    return { page: "post", board: "POPULAR", postId: Number(parts[2]), bookId: null };
+  if (parts[1] === "story") {
+    const validStory = /^\d+$/.test(parts[2] ?? "") && (parts.length === 3 || (parts.length === 4 && parts[3] === "edit"));
+    return validStory
+      ? { page: "post", board: "POPULAR", postId: Number(parts[2]), bookId: null }
+      : { page: "notFound", board: "POPULAR", postId: null, bookId: null };
   }
-  if (parts[1] === "write") {
+  if (parts[1] === "write" && parts.length === 2) {
     return { page: "postWrite", board: "POPULAR", postId: null, bookId: null };
+  }
+  if (parts.length > 2 || (parts[1] && !/^[a-z_]+$/i.test(parts[1]))) {
+    return { page: "notFound", board: "POPULAR", postId: null, bookId: null };
   }
   return {
     page: "club",
@@ -47,8 +60,10 @@ function readClubPath() {
   };
 }
 
-function makeClubPath(page, board, postId, bookId) {
+function makeClubPath(page, board, postId, bookId, writerId) {
   if (page === "notFound") return window.location.pathname;
+  if (page === "writer" && writerId) return `/writer/${writerId}`;
+  if (page === "mypage") return "/mypage";
   if (page === "detail" && bookId) return `/book/${bookId}`;
   if (page === "club")
     return board === "POPULAR" ? "/club" : `/club/${board.toLowerCase()}`;
@@ -76,6 +91,7 @@ function App() {
   // 화면 전환: home, detail, register, edit, club, post, postWrite, postEdit
   const [page, setPage] = useState(start.page);
   const [selectedId, setSelectedId] = useState(start.bookId);
+  const [writerId, setWriterId] = useState(start.writerId ?? null);
   const [editingBook, setEditingBook] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [homeScrolled, setHomeScrolled] = useState(false);
@@ -88,14 +104,15 @@ function App() {
   // 로그인한 사용자 정보 게스트는 null
   const [user, setUser] = useState(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [myPageKey, setMyPageKey] = useState(0);
   const [userChecked, setUserChecked] = useState(false);
 
   useEffect(() => {
-    const path = makeClubPath(page, clubBoard, selectedPostId, selectedId);
+    const path = makeClubPath(page, clubBoard, selectedPostId, selectedId, writerId);
     if (window.location.pathname !== path) {
       window.history.pushState(null, "", path);
     }
-  }, [page, clubBoard, selectedPostId, selectedId]);
+  }, [page, clubBoard, selectedPostId, selectedId, writerId]);
 
   useEffect(() => {
     if (PAGE_TITLES[page]) document.title = PAGE_TITLES[page];
@@ -109,6 +126,7 @@ function App() {
       setClubBoard(next.board);
       setSelectedPostId(next.postId);
       setSelectedId(next.bookId);
+      setWriterId(next.writerId ?? null);
     }
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
@@ -160,7 +178,7 @@ function App() {
 
   // 로그인 없이 글쓰기 주소로 들어오면 로그인 화면으로 보낸다
   useEffect(() => {
-    if (userChecked && !user && (page === "postWrite" || page === "postEdit")) {
+    if (userChecked && !user && (page === "postWrite" || page === "postEdit" || page === "mypage")) {
       setPage("login");
       setNotice({ type: "error", text: "로그인이 필요해요." });
     }
@@ -172,7 +190,26 @@ function App() {
     setNotice(null);
   }
 
+  function goWriter(id) {
+    setWriterId(id);
+    setPage("writer");
+    window.scrollTo(0, 0);
+  }
+
+  function openLink(link) {
+    window.history.pushState(null, "", link);
+    const next = readClubPath();
+    setPage(next.page);
+    setClubBoard(next.board);
+    setSelectedPostId(next.postId);
+    setSelectedId(next.bookId);
+    setWriterId(next.writerId ?? null);
+    if (next.page === "mypage") setMyPageKey((key) => key + 1);
+    window.scrollTo(0, 0);
+  }
+
   function goDetail(id) {
+    window.scrollTo(0, 0);
     setSelectedId(id);
     setEditingBook(null);
     setNotice(null);
@@ -268,7 +305,7 @@ function App() {
   async function handleLike(book, liked) {
     // API-10
     if (!user) {
-      needLogin("로그인이 필요해요. 로그인한 뒤 좋아요를 누를 수 있어요.");
+      setNotice({ type: "error", text: "로그인이 필요해요." });
       return null;
     }
     try {
@@ -323,12 +360,13 @@ function App() {
         onGoLogin={goLogin}
         onLogout={handleLogout}
         onGoMyPage={goMyPage}
+        onOpenLink={openLink}
       />}
       <HamburgerMenu
         open={menuOpen}
         current={page}
         onClose={() => setMenuOpen(false)}
-        onNavigate={setPage}
+        onNavigate={(target) => (target === "register" ? goRegister() : setPage(target))}
       />
       {notice && (
         <div className={`notice notice-${notice.type}`}>{notice.text}</div>
@@ -338,6 +376,7 @@ function App() {
       <main className="main" id="main-content" tabIndex={-1}>
         {page === "home" && (
           <HomePage
+            user={user}
             onSelect={goDetail}
             onRegister={goRegister}
             onLike={handleLike}
@@ -354,6 +393,8 @@ function App() {
             onDelete={handleDelete}
             onLike={handleLike}
             onRate={handleRate}
+            onOpenWriter={goWriter}
+            onOpenBook={goDetail}
           />
         )}
 
@@ -382,6 +423,9 @@ function App() {
               setNotice({ type: "success", text: "이야기를 지웠어요." });
             }}
             onError={(text) => setNotice({ type: "error", text })}
+            onNotice={setNotice}
+            onNeedLogin={needLogin}
+            onOpenWriter={goWriter}
           />
         )}
 
@@ -438,8 +482,20 @@ function App() {
 
         {page === "notFound" && <NotFound onGoHome={goHome} />}
 
+        {page === "writer" && writerId && (
+          <WriterPage
+            writerId={writerId}
+            user={user}
+            onSelectBook={goDetail}
+            onOpenPost={goPost}
+            onNeedLogin={needLogin}
+            onError={(text) => setNotice({ type: "error", text })}
+          />
+        )}
+
         {page === "mypage" && user && (
           <MyPage
+            key={myPageKey}
             user={user}
             onUserChange={setUser}
             onGoDetail={goDetail}

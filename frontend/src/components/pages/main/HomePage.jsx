@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { searchBooks } from '../../../api';
+import { useEffect, useState } from 'react';
+import { getFollowingBooks, getRecommendedBooks, searchBooks } from '../../../api';
 import SearchBar from './SearchBar';
 import SearchResult from './SearchResult';
 import PopularBooks from './PopularBooks';
 import CategoryFilter from './CategoryFilter';
 import BookList from './BookList';
 import StateBox from './StateBox';
+import BookShelf from './BookShelf';
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -15,7 +16,7 @@ function getGreeting() {
   return '늦은 밤, 오늘을 정리할 책 한 권 어때요?';
 }
 
-function HomePage({ onSelect, onRegister, onLike }) {
+function HomePage({ user, onSelect, onRegister, onLike }) {
   const [searchType, setSearchType] = useState('title');
   const [keyword, setKeyword] = useState('');
   const [results, setResults] = useState(null);
@@ -24,6 +25,22 @@ function HomePage({ onSelect, onRegister, onLike }) {
   const [category, setCategory] = useState('');
   const [genre, setGenre] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const [followingBooks, setFollowingBooks] = useState([]);
+  const [tasteBooks, setTasteBooks] = useState([]);
+
+  useEffect(() => {
+    if (!user) {
+      setFollowingBooks([]);
+      setTasteBooks([]);
+      return undefined;
+    }
+    let active = true;
+    getFollowingBooks(5).then((list) => active && setFollowingBooks(list)).catch(() => {});
+    getRecommendedBooks(5).then((list) => active && setTasteBooks(list)).catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   async function handleSearch(type, word) {
     try {
@@ -84,6 +101,8 @@ function HomePage({ onSelect, onRegister, onLike }) {
 
       {results === null && (
         <>
+          <BookShelf title="구독한 독자의 새 책" sub="구독한 독자들이 최근 꽂은 책" books={followingBooks} onSelect={onSelect} />
+          <BookShelf title="취향 맞춤 책" sub={`${user?.username ?? ''}님이 아낀 책과 닮은 책`} books={tasteBooks} onSelect={onSelect} />
           <PopularBooks onSelect={onSelect} reloadKey={reloadKey} />
 
           <section className="section">

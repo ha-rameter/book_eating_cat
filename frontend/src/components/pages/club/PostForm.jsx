@@ -20,6 +20,51 @@ function highlight(text, keyword) {
   );
 }
 
+const MAX_IMAGES = 5;
+const IMAGE_MAX_SIDE = 1600;
+
+function resizeImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      const scale = Math.min(1, IMAGE_MAX_SIDE / Math.max(image.width, image.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(image.width * scale);
+      canvas.height = Math.round(image.height * scale);
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('사진을 읽지 못했어요. 다른 사진을 골라 주세요.'));
+    };
+    image.src = url;
+  });
+}
+
+function readDraft(key) {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(key) ?? 'null');
+    return saved && (saved.title || saved.content) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(key, draft) {
+  try {
+    if (draft) window.localStorage.setItem(key, JSON.stringify(draft));
+    else window.localStorage.removeItem(key);
+  } catch {
+    return;
+  }
+}
+
 // 게시글 작성, 수정 (POST-04, 05). 도서 추천, 독후감처럼 도서가 필요한 게시판은 도서 선택 필수
 function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel, onGoRegister }) {
   const editing = mode === 'edit';
@@ -30,6 +75,10 @@ function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel, on
   const [notice, setNotice] = useState(initialPost?.notice ?? false);
   const [category, setCategory] = useState(initialPost?.category ?? '');
   const [book, setBook] = useState(initialPost?.bookId ? { id: initialPost.bookId, title: initialPost.bookTitle } : null);
+  const [images, setImages] = useState(initialPost?.images ?? []);
+  const [imageWorking, setImageWorking] = useState(false);
+  const [imageError, setImageError] = useState('');
+  const [dragging, setDragging] = useState(false);
   const [bookKeyword, setBookKeyword] = useState('');
   const [bookResults, setBookResults] = useState(null);
   const [bookSearching, setBookSearching] = useState(false);
@@ -37,6 +86,45 @@ function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel, on
   const [showErrors, setShowErrors] = useState(false);
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const draftKey = user ? `boogle-post-draft-${user.id}` : null;
+  const [pendingDraft, setPendingDraft] = useState(null);
+  const [checkedDraftKey, setCheckedDraftKey] = useState(null);
+  const [draftSavedAt, setDraftSavedAt] = useState(null);
+
+  useEffect(() => {
+    if (editing || !draftKey) return;
+    setPendingDraft(readDraft(draftKey));
+    setCheckedDraftKey(draftKey);
+  }, [editing, draftKey]);
+
+  useEffect(() => {
+    if (editing || !draftKey || checkedDraftKey !== draftKey || pendingDraft) return undefined;
+    const timer = setTimeout(() => {
+      if (!title.trim() && !content.trim()) {
+        writeDraft(draftKey, null);
+        setDraftSavedAt(null);
+        return;
+      }
+      const savedAt = new Date().toISOString();
+      writeDraft(draftKey, { boardId, title, content, category, book, savedAt });
+      setDraftSavedAt(savedAt);
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [editing, pendingDraft, draftKey, checkedDraftKey, boardId, title, content, category, book]);
+
+  function restoreDraft() {
+    if (pendingDraft.boardId) setBoardId(pendingDraft.boardId);
+    setTitle(pendingDraft.title ?? '');
+    setContent(pendingDraft.content ?? '');
+    setCategory(pendingDraft.category ?? '');
+    setBook(pendingDraft.book ?? null);
+    setPendingDraft(null);
+  }
+
+  function discardDraft() {
+    writeDraft(draftKey, null);
+    setPendingDraft(null);
+  }
 
   useEffect(() => {
     getBoards()
@@ -45,7 +133,7 @@ function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel, on
         setBoards(usable);
         if (!editing) {
           const preferred = usable.find((item) => item.code === defaultBoard) ?? usable[0];
-          setBoardId(preferred?.id ?? null);
+          setBoardId((current) => (current && usable.some((item) => item.id === current) ? current : preferred?.id ?? null));
         }
       })
       .catch(() => setServerError('게시판 목록을 불러오지 못했어요.'));
@@ -106,6 +194,33 @@ function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel, on
     }
   }
 
+  function handleImages(event) {
+    const files = [...event.target.files];
+    event.target.value = '';
+    addImages(files);
+  }
+
+  async function addImages(files) {
+    if (files.length === 0 || imageWorking) return;
+    setImageError('');
+    const room = MAX_IMAGES - images.length;
+    if (files.length > room) {
+      setImageError(`사진은 ${MAX_IMAGES}장까지 올릴 수 있어요. 앞의 ${room}장만 넣었어요.`);
+    }
+    setImageWorking(true);
+    try {
+      const resized = [];
+      for (const file of files.slice(0, room)) {
+        resized.push(await resizeImage(file));
+      }
+      setImages((current) => [...current, ...resized].slice(0, MAX_IMAGES));
+    } catch (err) {
+      setImageError(err.message);
+    } finally {
+      setImageWorking(false);
+    }
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     setShowErrors(true);
@@ -119,6 +234,7 @@ function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel, on
         const changes = { title: title.trim(), content: content.trim(), category };
         if (book && book.id !== initialPost.bookId) changes.bookId = book.id;
         if (isAdmin && notice !== initialPost.notice) changes.notice = notice;
+        if (JSON.stringify(images) !== JSON.stringify(initialPost.images ?? [])) changes.images = images;
         saved = await updatePost(initialPost.id, changes);
       } else {
         saved = await createPost({
@@ -128,8 +244,10 @@ function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel, on
           title: title.trim(),
           content: content.trim(),
           notice: isAdmin ? notice : false,
+          images,
         });
       }
+      if (!editing && draftKey) writeDraft(draftKey, null);
       onSaved(saved);
     } catch (err) {
       setServerError(err.message);
@@ -140,6 +258,24 @@ function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel, on
   return (
     <form className="post-form" onSubmit={handleSubmit} noValidate>
       <h1>{editing ? '이야기 고치기' : '이야기 남기기'}</h1>
+
+      {pendingDraft && (
+        <div className="draft-banner" role="status">
+          <span>
+            작성 중이던 이야기가 있어요.
+            {pendingDraft.savedAt && ` (${new Date(pendingDraft.savedAt).toLocaleString('ko-KR')})`}
+          </span>
+          <span className="draft-banner-actions">
+            <button type="button" className="btn btn-primary" onClick={restoreDraft}>이어 쓰기</button>
+            <button type="button" className="btn" onClick={discardDraft}>지우기</button>
+          </span>
+        </div>
+      )}
+      {!editing && !pendingDraft && draftSavedAt && (
+        <p className="draft-saved">
+          {new Date(draftSavedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}에 임시저장했어요
+        </p>
+      )}
 
       <div className="post-form-field">
         <label htmlFor="post-board">게시판</label>
@@ -257,6 +393,52 @@ function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel, on
         </div>
       </div>
 
+      <div className="post-form-field">
+        <span className="post-form-label">
+          사진 <small>선택, {images.length} / {MAX_IMAGES}장</small>
+        </span>
+        <ul
+          className={`post-image-list${dragging ? ' is-dragging' : ''}`}
+          onDragOver={(event) => {
+            event.preventDefault();
+            if (images.length < MAX_IMAGES) setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragging(false);
+            addImages([...event.dataTransfer.files].filter((file) => file.type.startsWith('image/')));
+          }}
+        >
+          {images.map((src, index) => (
+            <li key={`${index}-${src.slice(-24)}`} className="post-image-item">
+              <img src={src} alt={`첨부한 사진 ${index + 1}`} />
+              {index === 0 && <span className="post-image-badge">대표</span>}
+              <button type="button" className="post-image-remove" aria-label={`${index + 1}번째 사진 빼기`}
+                onClick={() => setImages(images.filter((_, i) => i !== index))}>
+                ×
+              </button>
+            </li>
+          ))}
+          {images.length < MAX_IMAGES && (
+            <li>
+              <label className={`post-image-add${imageWorking ? ' is-working' : ''}`}>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  multiple
+                  disabled={imageWorking}
+                  onChange={handleImages}
+                />
+                <span className="post-image-add-icon" aria-hidden="true">{imageWorking ? '…' : '+'}</span>
+                <span>{imageWorking ? '준비 중' : '사진 추가'}</span>
+              </label>
+            </li>
+          )}
+        </ul>
+        {imageError && <small className="auth-error">{imageError}</small>}
+      </div>
+
       {isAdmin && (
         <label className="post-form-notice">
           <input type="checkbox" checked={notice} onChange={(event) => setNotice(event.target.checked)} />
@@ -268,7 +450,7 @@ function PostForm({ mode, user, defaultBoard, initialPost, onSaved, onCancel, on
 
       <div className="post-form-actions">
         <button type="button" className="btn" onClick={onCancel}>취소</button>
-        <button type="submit" className="btn btn-primary" disabled={submitting}>
+        <button type="submit" className="btn btn-primary" disabled={submitting || imageWorking}>
           {submitting ? '저장 중...' : editing ? '고친 내용 저장' : '남기기'}
         </button>
       </div>

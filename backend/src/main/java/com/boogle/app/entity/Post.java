@@ -55,6 +55,9 @@ public class Post {
     @Column(nullable = false)
     private Integer commentCount = 0;
 
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private Boolean hidden = false;
+
     @CreationTimestamp
     private LocalDateTime createdAt;
 

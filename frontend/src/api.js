@@ -294,3 +294,133 @@ export async function deletePost(id) {
     throw await readError(res, "이야기를 지우지 못했습니다.");
   }
 }
+
+// 작가 홈
+export async function getWriter(id) {
+  const res = await fetch(`/writers/${id}`);
+  if (!res.ok) {
+    throw await readError(res, "독자 정보를 불러오지 못했습니다.");
+  }
+  return await res.json();
+}
+
+export async function getWriterBooks(id, page = 1, size = 12) {
+  const res = await fetch(`/writers/${id}/books?page=${page}&size=${size}`);
+  if (!res.ok) {
+    throw await readError(res, "꽂은 책을 불러오지 못했습니다.");
+  }
+  return { books: await res.json(), total: Number(res.headers.get("X-Total-Count")) };
+}
+
+export async function getWriterPosts(id, page = 1, size = 10) {
+  const res = await fetch(`/writers/${id}/posts?page=${page}&size=${size}`);
+  if (!res.ok) {
+    throw await readError(res, "남긴 이야기를 불러오지 못했습니다.");
+  }
+  return { posts: await res.json(), total: Number(res.headers.get("X-Total-Count")) };
+}
+
+// 구독, 구독 취소
+export async function followWriter(id, following) {
+  const res = await fetch(`/writers/${id}/follow`, { method: following ? "POST" : "DELETE" });
+  if (!res.ok) {
+    throw await readError(res, following ? "구독하지 못했습니다." : "구독을 취소하지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// 알림
+export async function getNotifications() {
+  const res = await fetch("/notifications");
+  if (!res.ok) {
+    throw await readError(res, "알림을 불러오지 못했습니다.");
+  }
+  return await res.json();
+}
+
+export async function getUnreadCount() {
+  const res = await fetch("/notifications/unread-count");
+  if (!res.ok) {
+    throw await readError(res, "알림 수를 불러오지 못했습니다.");
+  }
+  const data = await res.json();
+  return data.count;
+}
+
+export async function readNotification(id) {
+  const res = await fetch(`/notifications/${id}/read`, { method: "PATCH" });
+  if (!res.ok) {
+    throw await readError(res, "알림을 읽음으로 바꾸지 못했습니다.");
+  }
+}
+
+export async function readAllNotifications() {
+  const res = await fetch("/notifications/read-all", { method: "PATCH" });
+  if (!res.ok) {
+    throw await readError(res, "알림을 읽음으로 바꾸지 못했습니다.");
+  }
+}
+
+// 이야기 신고
+export async function reportPost(postId, reason, detail) {
+  const res = await fetch(`/posts/${postId}/reports`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reason, detail }),
+  });
+  if (!res.ok) {
+    throw await readError(res, "신고하지 못했습니다.");
+  }
+}
+
+// 신고 관리 (관리자)
+export async function getReports() {
+  const res = await fetch("/reports");
+  if (!res.ok) {
+    throw await readError(res, "신고 목록을 불러오지 못했습니다.");
+  }
+  return await res.json();
+}
+
+export async function setPostHidden(postId, hidden) {
+  const res = await fetch(`/reports/${postId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ hidden }),
+  });
+  if (!res.ok) {
+    throw await readError(res, "숨김 상태를 바꾸지 못했습니다.");
+  }
+}
+
+export async function dismissReports(postId) {
+  const res = await fetch(`/reports/${postId}`, { method: "DELETE" });
+  if (!res.ok) {
+    throw await readError(res, "신고를 정리하지 못했습니다.");
+  }
+}
+
+// 추천
+export async function getSimilarBooks(bookId, size = 4) {
+  const res = await fetch(`/books/${bookId}/recommendations?size=${size}`);
+  if (!res.ok) {
+    throw await readError(res, "추천 도서를 불러오지 못했습니다.");
+  }
+  return await res.json();
+}
+
+export async function getRecommendedBooks(size = 5) {
+  const res = await fetch(`/books/recommended?size=${size}`);
+  if (!res.ok) {
+    throw await readError(res, "추천 도서를 불러오지 못했습니다.");
+  }
+  return await res.json();
+}
+
+export async function getFollowingBooks(size = 5) {
+  const res = await fetch(`/books/following?size=${size}`);
+  if (!res.ok) {
+    throw await readError(res, "구독한 독자의 책을 불러오지 못했습니다.");
+  }
+  return await res.json();
+}

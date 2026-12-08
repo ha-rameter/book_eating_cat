@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Getter
 @Setter
@@ -19,12 +20,14 @@ public class PostResponse {
     private String excerpt;
     private String category;
     private String imageUrl;
+    private List<String> images = List.of();
     private Long memberId;
     private String memberName;
     private Long bookId;
     private String bookTitle;
     private String bookCoverUrl;
     private Integer likeCount;
+    private boolean hidden;
     private boolean liked;
     private Integer commentCount;
     private LocalDateTime createdAt;
@@ -54,6 +57,7 @@ public class PostResponse {
         }
         this.likeCount = post.getLikeCount();
         this.commentCount = post.getCommentCount();
+        this.hidden = Boolean.TRUE.equals(post.getHidden());
         this.createdAt = post.getCreatedAt();
         this.updatedAt = post.getUpdatedAt();
     }

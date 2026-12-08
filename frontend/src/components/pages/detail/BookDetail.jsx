@@ -1,22 +1,24 @@
 import { useEffect, useState } from 'react';
-import { getBook } from '../../../api.js';
+import { getBook, getSimilarBooks } from '../../../api.js';
 import LikeButton from './LikeButton.jsx';
 import StarRating from './StarRating.jsx';
 import BookReviews from './BookReviews.jsx';
 import ConfirmModal from '../../common/ConfirmModal';
 import ShareButton from '../../common/ShareButton';
+import BookShelf from '../main/BookShelf';
 import './BookDetail.css';
 
 const RATING_LABELS = ['', '아쉬웠어요', '그저 그랬어요', '괜찮았어요', '좋았어요', '인생 책이에요'];
 
 // 도서 상세 화면 (API-07)
-function BookDetail({ bookId, user, onLogin, onBack, onEdit, onDelete, onLike, onRate }) {
+function BookDetail({ bookId, user, onLogin, onBack, onEdit, onDelete, onLike, onRate, onOpenWriter, onOpenBook }) {
   const [book, setBook] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedRating, setSelectedRating] = useState(null);
   const [rateSaving, setRateSaving] = useState(false); // KJG - 별점 저장 중
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [similar, setSimilar] = useState([]);
 
   useEffect(() => {
     let active = true;
@@ -75,6 +77,17 @@ function BookDetail({ bookId, user, onLogin, onBack, onEdit, onDelete, onLike, o
   useEffect(() => {
     if (book?.title) document.title = `${book.title} | 부글`;
   }, [book?.title]);
+
+  useEffect(() => {
+    let active = true;
+    setSimilar([]);
+    getSimilarBooks(bookId, 4)
+      .then((list) => active && setSimilar(list))
+      .catch(() => active && setSimilar([]));
+    return () => {
+      active = false;
+    };
+  }, [bookId]);
 
   // LikeButton에서 전달한 좋아요 상태를 상위 App에 전달
   const handleLike = async (nextLiked) => {
@@ -179,6 +192,14 @@ function BookDetail({ bookId, user, onLogin, onBack, onEdit, onDelete, onLike, o
         <div className="detail-information">
           <h1>{book.title}</h1>
           <p className="book-author"><em>by</em> {book.author}</p>
+          {book.memberId && (
+            <p className="book-owner">
+              꽂은 독자{' '}
+              <button type="button" className="writer-link" onClick={() => onOpenWriter?.(book.memberId)}>
+                {book.memberName}
+              </button>
+            </p>
+          )}
 
           <div className="detail-meta">
             {book.category && <span className="detail-tag">{book.category}</span>}
@@ -278,6 +299,8 @@ function BookDetail({ bookId, user, onLogin, onBack, onEdit, onDelete, onLike, o
       </div>
 
       <BookReviews key={book.id} bookId={book.id} user={user} onLogin={onLogin} />
+
+      <BookShelf title="함께 좋아한 책" sub="이 책을 아낀 독자들이 함께 아낀 책이에요" books={similar} onSelect={onOpenBook} />
 
       <ConfirmModal
         open={showDeleteModal}

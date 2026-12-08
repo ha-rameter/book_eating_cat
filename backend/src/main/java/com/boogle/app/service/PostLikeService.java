@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PostLikeService {
     private final PostRepository postRepository;
     private final PostLikeRepository postLikeRepository;
+    private final NotificationService notificationService;
 
     @Transactional
     public PostLikeResponse like(Long postId, Member member) {
@@ -29,6 +30,9 @@ public class PostLikeService {
 
         postLikeRepository.saveAndFlush(new PostLike(post, member));
         postRepository.incrementLikeCount(postId);
+        notificationService.send(post.getMember(), member, "POST_LIKE",
+                member.getUsername() + "님이 '" + NotificationService.shorten(post.getTitle()) + "' 이야기에 마음을 남겼어요.",
+                "/club/story/" + postId);
         return new PostLikeResponse(postId, post.getLikeCount() + 1, true);
     }
 

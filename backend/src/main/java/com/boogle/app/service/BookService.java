@@ -12,6 +12,7 @@ import com.boogle.app.repository.BookRatingRepository;
 import com.boogle.app.repository.BookRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -34,6 +35,7 @@ public class BookService {
     private final BookRepository bookRepository;
     private final BookLikeRepository bookLikeRepository;
     private final BookRatingRepository bookRatingRepository;
+    private final NotificationService notificationService;
 
     public Page<BookResponse> findLatestBooks(int page, int size, String category, String genre, Long viewerId) {
         Page<Book> books = bookRepository.findByCategoryAndGenre(normalize(category), normalize(genre),
@@ -88,7 +90,11 @@ public class BookService {
         Book book = new Book();
         book.setMember(member);
         apply(book, request);
-        return BookResponse.from(bookRepository.save(book));
+        Book saved = bookRepository.save(book);
+        notificationService.sendToFollowers(member, "NEW_BOOK",
+                member.getUsername() + "님이 새 책을 꽂았어요. '" + NotificationService.shorten(saved.getTitle()) + "'",
+                "/book/" + saved.getId());
+        return BookResponse.from(saved);
     }
 
     @Transactional
@@ -106,6 +112,15 @@ public class BookService {
         Book book = getBook(id);
         AuthService.checkOwner(book.getMember(), member);
         bookRepository.delete(book);
+    }
+
+    public Page<BookResponse> findWriterBooks(int page, int size, Long writerId, Long viewerId) {
+        Page<Book> books = bookRepository.findByMemberId(writerId, pageRequest(page, size, RECENT_FIRST));
+        return withViewerFeedback(books, viewerId);
+    }
+
+    public List<BookResponse> toResponses(List<Book> books, Long viewerId) {
+        return withViewerFeedback(new PageImpl<>(books), viewerId).getContent();
     }
 
     public byte[] findCover(Long id) {

@@ -1,0 +1,54 @@
+package com.boogle.app.entity;
+
+import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "Board_Posts_Images")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class PostImage {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "post_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    private Post post;
+
+    @Lob
+    @Basic(fetch = FetchType.LAZY)
+    @Column(nullable = false)
+    private byte[] data;
+
+    @Column(nullable = false, length = 30)
+    private String contentType;
+
+    @Setter
+    @Column(nullable = false)
+    private Integer sortOrder;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    public PostImage(Post post, byte[] data, String contentType, int sortOrder) {
+        this.post = post;
+        this.data = data;
+        this.contentType = contentType;
+        this.sortOrder = sortOrder;
+    }
+
+    public String getUrl() {
+        return "/posts/images/" + id;
+    }
+}

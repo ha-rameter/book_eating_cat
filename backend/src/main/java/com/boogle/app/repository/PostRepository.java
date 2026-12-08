@@ -41,14 +41,14 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     int decrementCommentCount(@Param("id") Long id);
 
     @EntityGraph(attributePaths = {"board", "member", "book"})
-    @Query(value = "select p from Post p join p.member m left join p.book b where p.board.id = :boardId "
+    @Query(value = "select p from Post p join p.member m left join p.book b where p.board.id = :boardId and p.hidden = false "
             + "and (:keyword is null "
             + "or (:searchType = 'title' and p.title like concat('%', :keyword, '%') escape '\\') "
             + "or (:searchType = 'content' and p.contents like concat('%', :keyword, '%') escape '\\') "
             + "or (:searchType = 'author' and m.username like concat('%', :keyword, '%') escape '\\') "
             + "or (:searchType = 'book' and b.title like concat('%', :keyword, '%') escape '\\')) "
             + "order by p.notice desc, p.createdAt desc, p.id desc",
-            countQuery = "select count(p) from Post p join p.member m left join p.book b where p.board.id = :boardId "
+            countQuery = "select count(p) from Post p join p.member m left join p.book b where p.board.id = :boardId and p.hidden = false "
             + "and (:keyword is null "
             + "or (:searchType = 'title' and p.title like concat('%', :keyword, '%') escape '\\') "
             + "or (:searchType = 'content' and p.contents like concat('%', :keyword, '%') escape '\\') "
@@ -60,10 +60,15 @@ public interface PostRepository extends JpaRepository<Post, Long> {
                       Pageable pageable);
 
     @EntityGraph(attributePaths = {"board", "member", "book"})
-    @Query("select p from Post p where p.notice = false and p.board.active = true "
+    @Query("select p from Post p where p.notice = false and p.hidden = false and p.board.active = true "
             + "and (p.likeCount + p.commentCount) > 0 "
             + "order by (p.likeCount + p.commentCount) desc, p.createdAt desc, p.id desc")
     List<Post> findPopular(Pageable pageable);
+
+    @EntityGraph(attributePaths = {"board", "member", "book"})
+    Page<Post> findByMemberIdAndHiddenFalseAndBoardActiveTrue(Long memberId, Pageable pageable);
+
+    long countByMemberIdAndHiddenFalseAndBoardActiveTrue(Long memberId);
 
     // 마이페이지: 내가 좋아요한 글
     @EntityGraph(attributePaths = {"board", "member", "book"})
