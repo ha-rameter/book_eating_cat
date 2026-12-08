@@ -161,6 +161,16 @@ function BookDetail({ bookId, user, onLogin, onBack, onEdit, onDelete, onLike, o
             )}
           </div>
 
+          {book.coverImageUrl && (
+            <a
+              className="btn detail-outline cover-download"
+              href={book.coverImageUrl}
+              download={`${book.title.replace(/[\\/:*?"<>|]/g, '_')} 표지.png`}
+            >
+              표지 다운로드
+            </a>
+          )}
+
           <p className="cover-description">
             표지는 등록이나 수정 화면에서 만들어요.
           </p>
