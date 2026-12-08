@@ -1198,6 +1198,7 @@ h3,
 .confirm-modal .btn:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
 
 .site-footer-inner {
   display: block;
@@ -1238,24 +1239,6 @@ h3,
     padding: 24px 20px 28px;
     font-size: 13px;
   }
-}
-
-.error-fallback {
-  max-width: 480px;
-  margin: 120px auto;
-  padding: 0 20px;
-  text-align: center;
-}
-
-.error-fallback h1 {
-  margin: 0 0 10px;
-  font-family: 'Nanum Myeongjo', serif;
-  font-size: 24px;
-}
-
-.error-fallback p {
-  margin: 0 0 24px;
-  color: var(--muted);
 }
 
 .error-fallback {
