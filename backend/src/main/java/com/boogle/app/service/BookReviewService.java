@@ -22,6 +22,7 @@ import java.util.List;
 public class BookReviewService {
     private final BookRepository bookRepository;
     private final BookReviewRepository bookReviewRepository;
+    private final NotificationService notificationService;
 
     public List<BookReviewResponse> findReviews(Long bookId) {
         if (!bookRepository.existsById(bookId)) {
@@ -41,6 +42,9 @@ public class BookReviewService {
         Book book = bookRepository.findById(bookId)
                 .orElseThrow(() -> new NotFoundException("존재하지 않는 도서입니다."));
         BookReview review = bookReviewRepository.save(new BookReview(book, member, content));
+        notificationService.send(book.getMember(), member, "BOOK_REVIEW",
+                member.getUsername() + "님이 '" + NotificationService.shorten(book.getTitle()) + "'에 리뷰를 남겼어요.",
+                "/book/" + bookId);
         return new BookReviewResponse(review);
     }
 

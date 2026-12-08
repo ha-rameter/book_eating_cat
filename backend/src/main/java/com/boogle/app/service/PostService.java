@@ -4,6 +4,7 @@ import com.boogle.app.entity.Board;
 import com.boogle.app.entity.Book;
 import com.boogle.app.entity.Member;
 import com.boogle.app.entity.Post;
+import com.boogle.app.entity.PostImage;
 import com.boogle.app.dto.PostRequest;
 import com.boogle.app.dto.PostResponse;
 import com.boogle.app.dto.PostUpdateRequest;
@@ -11,16 +12,24 @@ import com.boogle.app.exception.BadRequestException;
 import com.boogle.app.exception.ForbiddenException;
 import com.boogle.app.exception.NotFoundException;
 import com.boogle.app.repository.BookRepository;
+import com.boogle.app.repository.PostImageRepository;
 import com.boogle.app.repository.PostRepository;
 import com.boogle.app.repository.PostLikeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Pageable;
 
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +40,13 @@ public class PostService {
     private final PostLikeRepository postLikeRepository;
     private final BoardService boardService;
     private final BookRepository bookRepository;
+    private final NotificationService notificationService;
+    private final PostImageRepository postImageRepository;
+
+    private static final int MAX_IMAGES = 5;
+    private static final int MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+    private static final Pattern DATA_URL = Pattern.compile("^data:(image/(?:jpeg|png|webp|gif));base64,(.+)$", Pattern.DOTALL);
+    private static final Pattern IMAGE_URL = Pattern.compile("^/posts/images/(\\d+)$");
 
     @Transactional(readOnly = true)
     public Page<PostResponse> findPosts(String boardCode, Integer page, Integer size, String searchType, String keyword, Member login) {
@@ -43,16 +59,20 @@ public class PostService {
         int pageNumber = (page == null || page < 1) ? 0 : page - 1;
         int pageSize = (size == null || size < 1) ? 10 : Math.min(size, 50);
 
-        return postRepository.search(board.getId(), type, word, PageRequest.of(pageNumber, pageSize))
+        Page<PostResponse> posts = postRepository.search(board.getId(), type, word, PageRequest.of(pageNumber, pageSize))
                 .map(post -> new PostResponse(post, false));
+        fillThumbnails(posts.getContent());
+        return posts;
     }
 
     @Transactional(readOnly = true)
     public List<PostResponse> findPopular(Integer size) {
         int pageSize = (size == null || size < 1) ? 10 : Math.min(size, 50);
-        return postRepository.findPopular(PageRequest.of(0, pageSize)).stream()
+        List<PostResponse> posts = postRepository.findPopular(PageRequest.of(0, pageSize)).stream()
                 .map(post -> new PostResponse(post, false))
                 .toList();
+        fillThumbnails(posts);
+        return posts;
     }
 
     @Transactional(readOnly = true)
@@ -61,7 +81,15 @@ public class PostService {
         if (!post.getBoard().getActive() && (login == null || !login.isAdmin())) {
             throw new NotFoundException("이야기를 찾을 수 없어요.");
         }
+        if (post.getHidden() && (login == null || !login.isAdmin())) {
+            throw new NotFoundException("신고가 접수되어 가려진 이야기예요.");
+        }
         PostResponse response = new PostResponse(post, true);
+        List<String> images = postImageRepository.findRefs(List.of(id)).stream()
+                .map(ref -> "/posts/images/" + ref.getImageId())
+                .toList();
+        response.setImages(images);
+        if (!images.isEmpty()) response.setImageUrl(images.get(0));
         response.setLiked(login != null && postLikeRepository.existsByPostIdAndMemberId(id, login.getId()));
         return response;
     }
@@ -91,7 +119,16 @@ public class PostService {
         if (request.getBookId() != null) {
             post.setBook(getBook(request.getBookId()));
         }
-        return new PostResponse(postRepository.save(post), true);
+        Post saved = postRepository.save(post);
+        if (request.getImages() != null) {
+            syncImages(saved, request.getImages());
+        }
+        if (!notice) {
+            notificationService.sendToFollowers(login, "NEW_POST",
+                    login.getUsername() + "님이 새 이야기를 남겼어요. '" + NotificationService.shorten(saved.getTitle()) + "'",
+                    "/club/story/" + saved.getId());
+        }
+        return new PostResponse(saved, true);
     }
 
     @Transactional
@@ -117,6 +154,9 @@ public class PostService {
         if (request.getNotice() != null) {
             post.setNotice(request.getNotice());
         }
+        if (request.getImages() != null) {
+            syncImages(post, request.getImages());
+        }
 
         postRepository.flush();
         return findById(id, login);
@@ -127,6 +167,81 @@ public class PostService {
         Post post = getPost(id);
         AuthService.checkOwner(post.getMember(), login);
         postRepository.delete(post);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PostResponse> findWriterPosts(Long memberId, Integer page, Integer size) {
+        int pageNumber = (page == null || page < 1) ? 0 : page - 1;
+        int pageSize = (size == null || size < 1) ? 10 : Math.min(size, 50);
+        Page<PostResponse> posts = postRepository.findByMemberIdAndHiddenFalseAndBoardActiveTrue(memberId,
+                        PageRequest.of(pageNumber, pageSize, Sort.by(Sort.Direction.DESC, "createdAt", "id")))
+                .map(post -> new PostResponse(post, false));
+        fillThumbnails(posts.getContent());
+        return posts;
+    }
+
+    @Transactional(readOnly = true)
+    public PostImage findImage(Long imageId, Member login) {
+        PostImage image = postImageRepository.findById(imageId)
+                .orElseThrow(() -> new NotFoundException("사진을 찾을 수 없어요."));
+        Post post = image.getPost();
+        boolean admin = login != null && login.isAdmin();
+        if ((post.getHidden() || !post.getBoard().getActive()) && !admin) {
+            throw new NotFoundException("사진을 찾을 수 없어요.");
+        }
+        return image;
+    }
+
+    private void fillThumbnails(List<PostResponse> posts) {
+        if (posts.isEmpty()) return;
+        Map<Long, Long> firstImage = new HashMap<>();
+        for (PostImageRepository.ImageRef ref : postImageRepository.findRefs(posts.stream().map(PostResponse::getId).toList())) {
+            firstImage.putIfAbsent(ref.getPostId(), ref.getImageId());
+        }
+        for (PostResponse post : posts) {
+            Long imageId = firstImage.get(post.getId());
+            if (imageId != null) post.setImageUrl("/posts/images/" + imageId);
+        }
+    }
+
+    private void syncImages(Post post, List<String> items) {
+        if (items.size() > MAX_IMAGES) {
+            throw new BadRequestException("사진은 5장까지 올릴 수 있어요.");
+        }
+        Map<Long, PostImage> current = new HashMap<>();
+        for (PostImage image : postImageRepository.findByPostIdOrdered(post.getId())) {
+            current.put(image.getId(), image);
+        }
+        List<PostImage> result = new ArrayList<>();
+        int order = 0;
+        for (String item : items) {
+            Matcher kept = IMAGE_URL.matcher(item == null ? "" : item.trim());
+            if (kept.matches()) {
+                PostImage image = current.remove(Long.valueOf(kept.group(1)));
+                if (image == null) {
+                    throw new BadRequestException("이 이야기의 사진이 아니에요.");
+                }
+                image.setSortOrder(order++);
+                result.add(image);
+                continue;
+            }
+            Matcher added = DATA_URL.matcher(item == null ? "" : item);
+            if (!added.matches()) {
+                throw new BadRequestException("사진 형식이 올바르지 않아요. JPG, PNG, WEBP, GIF만 올릴 수 있어요.");
+            }
+            byte[] data;
+            try {
+                data = Base64.getDecoder().decode(added.group(2));
+            } catch (IllegalArgumentException e) {
+                throw new BadRequestException("사진 데이터를 읽지 못했어요.");
+            }
+            if (data.length > MAX_IMAGE_BYTES) {
+                throw new BadRequestException("사진 한 장은 3MB 이하로 올려 주세요.");
+            }
+            result.add(new PostImage(post, data, added.group(1), order++));
+        }
+        postImageRepository.deleteAll(current.values());
+        postImageRepository.saveAll(result);
     }
 
     private String escapeLike(String value) {

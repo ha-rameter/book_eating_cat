@@ -1,6 +1,7 @@
 import { SERVICE_NAME } from '../../constants';
+import NotificationBell from './NotificationBell';
 
-function Header({ onMenuOpen, onGoHome, onGoRegister, user, onGoLogin, onLogout, onGoMyPage }) {
+function Header({ onMenuOpen, onGoHome, onGoRegister, user, onGoLogin, onLogout, onGoMyPage, onOpenLink }) {
   return (
     <header className="site-header">
       <div className="site-header-inner">
@@ -15,6 +16,7 @@ function Header({ onMenuOpen, onGoHome, onGoRegister, user, onGoLogin, onLogout,
         <div className="site-header-actions">
           {user ? (
             <>
+              <NotificationBell key={user.id} onOpenLink={onOpenLink} />
               <button className="site-header-user" type="button" onClick={onGoMyPage}>{user.username}님</button>
               <button className="btn" type="button" onClick={onLogout}>로그아웃</button>
             </>

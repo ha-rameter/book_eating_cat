@@ -1,6 +1,7 @@
 package com.boogle.app.controller;
 
 import com.boogle.app.entity.Member;
+import com.boogle.app.entity.PostImage;
 import com.boogle.app.dto.PostRequest;
 import com.boogle.app.dto.PostResponse;
 import com.boogle.app.dto.PostUpdateRequest;
@@ -14,10 +15,13 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 
@@ -48,6 +52,15 @@ public class PostController {
     @GetMapping("/popular")
     public List<PostResponse> getPopular(@RequestParam(required = false) Integer size) {
         return postService.findPopular(size);
+    }
+
+    @GetMapping("/images/{imageId}")
+    public ResponseEntity<byte[]> getImage(@PathVariable Long imageId, HttpSession session) {
+        PostImage image = postService.findImage(imageId, authService.findLoginMember(session));
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(image.getContentType()))
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePrivate().immutable())
+                .body(image.getData());
     }
 
     @GetMapping("/{id}")

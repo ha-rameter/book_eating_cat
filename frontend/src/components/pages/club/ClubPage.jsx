@@ -217,6 +217,15 @@ function ClubPage({ board, user, onChangeBoard, onOpenPost, onWrite }) {
                   ) : (
                     <p>{post.excerpt}</p>
                   )}
+                  {image && post.excerpt && (
+                    <span className="gallery-overlay" aria-hidden="true">
+                      <span className="gallery-overlay-meta">
+                        <span>{post.boardName}{post.category ? ` > ${post.category}` : ''}</span>
+                        <span>♥ {post.likeCount}  덧글 {post.commentCount}</span>
+                      </span>
+                      <span className="gallery-overlay-text">{post.excerpt}</span>
+                    </span>
+                  )}
                   {popular && <span className="gallery-rank">{index + 1}</span>}
                 </div>
                 <div className="gallery-body">

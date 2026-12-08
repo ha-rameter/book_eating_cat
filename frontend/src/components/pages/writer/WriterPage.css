@@ -1,0 +1,104 @@
+.writer-page {
+  padding: 8px 0 40px;
+}
+
+.writer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.writer-kicker {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.writer-head h1 {
+  margin: 0;
+  font-family: 'Nanum Myeongjo', serif;
+  font-size: 30px;
+}
+
+.writer-joined {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.writer-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 18px 0 0;
+}
+
+.writer-stats div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.writer-stats dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.writer-stats dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.writer-following {
+  border-color: var(--ink);
+}
+
+.writer-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 20px 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.writer-tab {
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.writer-tab.is-current {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.writer-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .writer-head {
+    flex-direction: column;
+  }
+}
+
+.writer-page .post-row-excerpt {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 14px;
+}

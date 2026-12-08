@@ -14,6 +14,9 @@ export default defineConfig({
       '/boards': 'http://localhost:8080',
       '/posts': 'http://localhost:8080',
       '/comments': 'http://localhost:8080',
+      '/writers': 'http://localhost:8080',
+      '/notifications': 'http://localhost:8080',
+      '/reports': 'http://localhost:8080',
     },
   },
 });

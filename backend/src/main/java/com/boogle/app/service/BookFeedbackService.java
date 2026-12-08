@@ -24,6 +24,7 @@ public class BookFeedbackService {
     private final BookRepository bookRepository;
     private final BookLikeRepository bookLikeRepository;
     private final BookRatingRepository bookRatingRepository;
+    private final NotificationService notificationService;
 
     public BookLikeResponse addLike(Long bookId, Member member) {
         Book book = lockBook(bookId);
@@ -31,6 +32,9 @@ public class BookFeedbackService {
             throw new DuplicateException("이미 좋아요를 누른 도서입니다.");
         }
         bookLikeRepository.save(new BookLike(book, member));
+        notificationService.send(book.getMember(), member, "BOOK_LIKE",
+                member.getUsername() + "님이 '" + NotificationService.shorten(book.getTitle()) + "'에 좋아요를 눌렀어요.",
+                "/book/" + bookId);
         return updateLikeCount(bookId, true);
     }
 

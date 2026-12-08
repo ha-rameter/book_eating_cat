@@ -7,6 +7,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.List;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -28,4 +30,7 @@ public class PostRequest {
     private String category;
 
     private Boolean notice;
+
+    @Size(max = 5, message = "사진은 5장까지 올릴 수 있어요.")
+    private List<String> images;
 }
