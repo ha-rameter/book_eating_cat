@@ -9,6 +9,7 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.Base64;
 
 @Entity
@@ -67,5 +68,12 @@ public class Book {
             return null;
         }
         return COVER_DATA_URL_PREFIX + Base64.getEncoder().encodeToString(image);
+    }
+
+    public String getCoverUrl() {
+        if (image == null || image.length == 0) {
+            return null;
+        }
+        return "/books/" + id + "/cover?v=" + Integer.toHexString(Arrays.hashCode(image));
     }
 }
