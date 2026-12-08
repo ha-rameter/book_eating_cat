@@ -44,6 +44,9 @@ public class BoardService {
     @Transactional
     public BoardResponse update(Long id, BoardRequest request) {
         Board board = getBoard(id);
+        if (request.getName() != null && request.getName().isBlank()) {
+            throw new BadRequestException("게시판 이름을 입력해 주세요.");
+        }
         if (request.getCode() != null && !request.getCode().equals(board.getCode())) {
             if (boardRepository.existsByCode(request.getCode())) {
                 throw new DuplicateException("이미 있는 게시판 코드예요.");

@@ -1,5 +1,6 @@
 package com.boogle.app.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -14,6 +15,9 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 @Configuration
 public class SecurityConfig {
 
+    @Value("${app.frontend-url:http://localhost:5173}")
+    private String frontendUrl;
+
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http,
                                            GoogleLoginSuccessHandler googleLoginSuccessHandler) throws Exception {
@@ -22,7 +26,10 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
             .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
-            .oauth2Login(oauth -> oauth.successHandler(googleLoginSuccessHandler))
+            .oauth2Login(oauth -> oauth
+                .successHandler(googleLoginSuccessHandler)
+                .failureHandler((request, response, exception) ->
+                        response.sendRedirect(frontendUrl + "/?login=fail")))
             .logout(logout -> logout
                 .logoutUrl("/auth/logout")
                 .invalidateHttpSession(true)
