@@ -1,5 +1,6 @@
 package com.boogle.app.controller;
 
+import com.boogle.app.dto.MyCommentResponse;
 import com.boogle.app.dto.PostResponse;
 import com.boogle.app.service.AuthService;
 import com.boogle.app.service.PostService;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import com.boogle.app.service.PostCommentService;
 
 import java.util.List;
 
@@ -25,6 +27,7 @@ public class MyPostActivityController {
 
     private final AuthService authService;
     private final PostService postService;
+    private final PostCommentService postCommentService;
 
     @GetMapping("/liked-posts")
     public ResponseEntity<List<PostResponse>> getLikedPosts(
@@ -38,6 +41,13 @@ public class MyPostActivityController {
             @RequestParam(defaultValue = "1") @Min(value = 1, message = INVALID_PAGE) int page, HttpSession session) {
         Long memberId = authService.requireLogin(session).getId();
         return listResponse(postService.findMyPosts(memberId, PageRequest.of(page - 1, PAGE_SIZE)));
+    }
+
+    @GetMapping("/comments")
+    public ResponseEntity<List<MyCommentResponse>> getComments(
+            @RequestParam(defaultValue = "1") @Min(value = 1, message = INVALID_PAGE) int page, HttpSession session) {
+        Long memberId = authService.requireLogin(session).getId();
+        return listResponse(postCommentService.findMyComments(memberId, PageRequest.of(page - 1, PAGE_SIZE)));
     }
 
     private <T> ResponseEntity<List<T>> listResponse(Page<T> result) {

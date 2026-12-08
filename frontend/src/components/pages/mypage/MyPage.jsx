@@ -10,7 +10,7 @@ const TABS = [
   { key: "ratings", label: "내 별점", type: "ratings" },
   { key: "reviews", label: "내 리뷰", type: "reviews" },
   { key: "posts", label: "내 글", type: "posts" },
-  { key: "comments", label: "내 댓글" },
+  { key: "comments", label: "내 댓글", url: "/members/me/comments", toItem: (c) => ({ targetType: "post", targetId: c.postId, title: c.postTitle, sub: c.content }) },
 ];
 
 function formatDate(value) {
@@ -121,11 +121,11 @@ function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice, onGoPos
     
       {/* 마이 페이지 리스트 */}
       <ul className="mypage-list">
-        {tab === "comments" && <li className="mypage-empty">준비 중이에요.</li>}
-        {tab !== "comments" && listError && <li className="mypage-empty">{listError}</li>}
-        {tab !== "comments" && !listError && items.length === 0 && (
+        {listError && <li className="mypage-empty">{listError}</li>}
+        {!listError && items.length === 0 && (
           <li className="mypage-empty">아직 없어요.</li>
         )}
+
         {items.map((item, i) => (
           <li key={`${item.targetType}-${item.targetId}-${i}`}>
             <button type="button" className="mypage-item"
