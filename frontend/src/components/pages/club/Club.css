@@ -183,6 +183,44 @@
   gap: 8px;
 }
 
+.post-detail-engagement {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.post-detail-engagement .detail-like-button {
+  min-width: 112px;
+}
+
+.post-detail-engagement .post-comment-toggle,
+.post-detail-engagement .post-comment-toggle:not(:disabled):hover {
+  background: #fff;
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.post-comments {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.post-comments-empty {
+  padding: 28px 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.post-comments-list { list-style: none; margin: 0; padding: 0; }
+.post-comment { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.post-comment-meta { display: flex; gap: 12px; align-items: baseline; }
+.post-comment-meta time { color: var(--muted); font-size: 12px; }
+.post-comment p { margin: 8px 0 0; white-space: pre-wrap; }
+
 .post-form {
   max-width: 820px;
   margin: 0 auto;
