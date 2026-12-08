@@ -73,8 +73,8 @@ function SignupPage({ onSignupSuccess, onGoLogin, onGoHome }) {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <h2 className="auth-title">회원가입</h2>
-        <p className="auth-subtitle">부글에 함께해요. 책을 등록하고 리뷰를 남길 수 있어요.</p>
+        <h2 className="auth-title">글벗 되기</h2>
+        <p className="auth-subtitle">부글의 글벗이 되어 이야기를 나눠 보세요.</p>
 
         <form className="auth-form" onSubmit={handleSubmit}>
           <label className="auth-label" htmlFor="signupLoginId">아이디</label>

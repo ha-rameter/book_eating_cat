@@ -402,7 +402,7 @@ function App() {
           <SignupPage
             onSignupSuccess={() => {
               setPage("login");
-              setNotice({ type: "success", text: "가입했어요. 로그인해 주세요." });
+              setNotice({ type: "success", text: "글벗이 되었어요. 로그인해 주세요." });
             }}
             onGoLogin={goLogin}
             onGoHome={goHome}
@@ -418,7 +418,7 @@ function App() {
             onWithdrawn={() => {
               setUser(null);
               goHome();
-              setNotice({ type: "success", text: "탈퇴했어요. 그동안 함께해 주셔서 고마워요." });
+              setNotice({ type: "success", text: "책장은 그대로 둘게요. 언제든 다시 찾아와주세요." });
             }}
           />
         )}
