@@ -15,12 +15,6 @@ function HamburgerMenu({ open, current, onClose, onNavigate }) {
 
     const previousFocus = document.activeElement;
     const previousOverflow = document.body.style.overflow;
-    const previousPaddingRight = document.body.style.paddingRight;
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-    if (scrollbarWidth > 0) {
-      const currentPadding = parseFloat(getComputedStyle(document.body).paddingRight) || 0;
-      document.body.style.paddingRight = `${currentPadding + scrollbarWidth}px`;
-    }
     document.body.style.overflow = 'hidden';
     closeRef.current?.focus();
 
@@ -47,7 +41,6 @@ function HamburgerMenu({ open, current, onClose, onNavigate }) {
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = previousOverflow;
-      document.body.style.paddingRight = previousPaddingRight;
       previousFocus?.focus();
     };
   }, [open, onClose]);
@@ -73,7 +66,7 @@ function HamburgerMenu({ open, current, onClose, onNavigate }) {
           <button className="side-menu-close" ref={closeRef} type="button" onClick={onClose} aria-label="메뉴 닫기">×</button>
         </div>
         <nav className="side-menu-nav" aria-label="주 메뉴">
-          <button className={`side-menu-link${current === 'home' ? ' is-current' : ''}`} type="button" aria-current={current === 'home' ? 'page' : undefined} onClick={() => navigate('home')}>
+          <button className={`side-menu-link${current === 'home' ? ' is-current' : ''}`} type="button" aria-current={current === 'home' ? 'page' : undefined} onClick={() => window.location.assign('/')}>
             홈
           </button>
           <button className={`side-menu-link${current === 'register' ? ' is-current' : ''}`} type="button" aria-current={current === 'register' ? 'page' : undefined} onClick={() => navigate('register')}>
