@@ -42,7 +42,7 @@ public class BookService {
 
     public Page<BookResponse> findPopularBooks(int page, int size, Long viewerId) {
         Sort order = Sort.by(Sort.Direction.DESC, "likeCount", "rating").and(RECENT_FIRST);
-        Page<Book> books = bookRepository.findAll(pageRequest(page, size, order));
+        Page<Book> books = bookRepository.findByLikeCountGreaterThan(0, pageRequest(page, size, order));
         return withViewerFeedback(books, viewerId);
     }
 

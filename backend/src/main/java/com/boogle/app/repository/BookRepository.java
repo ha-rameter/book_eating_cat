@@ -15,9 +15,8 @@ import java.util.Optional;
 
 public interface BookRepository extends JpaRepository<Book, Long> {
 
-    @Override
     @EntityGraph(attributePaths = "member")
-    Page<Book> findAll(Pageable pageable);
+    Page<Book> findByLikeCountGreaterThan(int likeCount, Pageable pageable);
 
     @EntityGraph(attributePaths = "member")
     @Query("""
