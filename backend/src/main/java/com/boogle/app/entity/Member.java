@@ -44,7 +44,14 @@ public class Member {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    public static final String ADMIN_DISPLAY_NAME = "도서관지기";
+
     public boolean isAdmin() {
         return "ADMIN".equals(role);
     }
+
+    public String getUsername() {
+        return isAdmin() ? ADMIN_DISPLAY_NAME : username;
+    }
+
 }
