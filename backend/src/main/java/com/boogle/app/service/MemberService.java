@@ -48,13 +48,13 @@ public class MemberService {
 
     // 아이디 사용 가능 여부
     public boolean isLoginIdAvailable(String loginId) {
-        return !memberRepository.existsByLoginId(loginId);
+        return !memberRepository.existsByLoginIdIgnoreCase(loginId);
     }
     
     // 회원가입
     @Transactional
     public Member signup(SignupRequest req) {
-        if (memberRepository.existsByLoginId(req.getLoginId())) {
+        if (memberRepository.existsByLoginIdIgnoreCase(req.getLoginId())) {
             throw new DuplicateException("이미 사용 중인 아이디예요.");
         }
         Member member = new Member();
@@ -68,7 +68,7 @@ public class MemberService {
 
     // 일반 로그인
     public Member login(LoginRequest req) {
-        Member member = memberRepository.findByLoginId(req.getLoginId())
+        Member member = memberRepository.findByLoginIdIgnoreCase(req.getLoginId())
                 .orElseThrow(() -> new UnauthorizedException("아이디 또는 비밀번호가 맞지 않아요."));
         if (!passwordEncoder.matches(req.getPassword(), member.getPassword())) {
             throw new UnauthorizedException("아이디 또는 비밀번호가 맞지 않아요.");

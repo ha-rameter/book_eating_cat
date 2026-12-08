@@ -22,7 +22,7 @@ public class DemoAccountInitializer implements CommandLineRunner {
     }
 
     private void createIfMissing(String loginId, String password, String username, String role) {
-        if (memberRepository.existsByLoginId(loginId)) return;
+        if (memberRepository.existsByLoginIdIgnoreCase(loginId)) return;
 
         Member member = new Member();
         member.setLoginId(loginId);

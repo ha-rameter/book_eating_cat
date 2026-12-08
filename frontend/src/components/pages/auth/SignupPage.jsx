@@ -2,7 +2,7 @@ import { useState } from "react";
 import "./Auth.css";
 import { GOOGLE_LOGIN_URL, checkLoginId, signup } from "../../../authApi";
 
-const LOGIN_ID_RULE = /^[a-z0-9]{4,20}$/;
+const LOGIN_ID_RULE = /^[a-zA-Z0-9]{4,20}$/;
 
 function SignupPage({ onSignupSuccess, onGoLogin, onGoHome }) {
   const [loginId, setLoginId] = useState("");
