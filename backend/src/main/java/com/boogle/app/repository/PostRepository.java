@@ -32,6 +32,14 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     @Query("update Post p set p.likeCount = case when p.likeCount > 0 then p.likeCount - 1 else 0 end where p.id = :id")
     int decrementLikeCount(@Param("id") Long id);
 
+    @Modifying
+    @Query("update Post p set p.commentCount = p.commentCount + 1 where p.id = :id")
+    int incrementCommentCount(@Param("id") Long id);
+
+    @Modifying
+    @Query("update Post p set p.commentCount = case when p.commentCount > 0 then p.commentCount - 1 else 0 end where p.id = :id")
+    int decrementCommentCount(@Param("id") Long id);
+
     @EntityGraph(attributePaths = {"board", "member", "book"})
     @Query(value = "select p from Post p join p.member m left join p.book b where p.board.id = :boardId "
             + "and (:keyword is null "
