@@ -32,6 +32,14 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     @Query("update Post p set p.likeCount = case when p.likeCount > 0 then p.likeCount - 1 else 0 end where p.id = :id")
     int decrementLikeCount(@Param("id") Long id);
 
+    @Modifying
+    @Query("update Post p set p.commentCount = p.commentCount + 1 where p.id = :id")
+    int incrementCommentCount(@Param("id") Long id);
+
+    @Modifying
+    @Query("update Post p set p.commentCount = case when p.commentCount > 0 then p.commentCount - 1 else 0 end where p.id = :id")
+    int decrementCommentCount(@Param("id") Long id);
+
     @EntityGraph(attributePaths = {"board", "member", "book"})
     @Query(value = "select p from Post p join p.member m left join p.book b where p.board.id = :boardId "
             + "and (:keyword is null "
@@ -57,6 +65,14 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             + "order by (p.likeCount + p.commentCount) desc, p.createdAt desc, p.id desc")
     List<Post> findPopular(Pageable pageable);
 
-    List<Post> findByMemberIdOrderByCreatedAtDesc(Long memberId);
-    
+    // 마이페이지: 내가 좋아요한 글
+    @EntityGraph(attributePaths = {"board", "member", "book"})
+    @Query("select p from Post p join PostLike l on l.post = p "
+            + "where l.member.id = :memberId order by l.createdAt desc, l.id desc")
+    Page<Post> findLikedPosts(@Param("memberId") Long memberId, Pageable pageable);
+
+    // 마이페이지: 내가 쓴 글
+    @EntityGraph(attributePaths = {"board", "member", "book"})
+    @Query("select p from Post p where p.member.id = :memberId order by p.createdAt desc, p.id desc")
+    Page<Post> findMyPosts(@Param("memberId") Long memberId, Pageable pageable);
 }

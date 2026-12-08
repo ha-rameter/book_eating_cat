@@ -17,7 +17,4 @@ public interface BookLikeRepository extends JpaRepository<BookLike, Long> {
 
     @Query("select l.book.id from BookLike l where l.member.id = :memberId and l.book.id in (:bookIds)")
     List<Long> findLikedBookIds(@Param("memberId") Long memberId, @Param("bookIds") List<Long> bookIds);
-
-    List<BookLike> findByMemberIdOrderByCreatedAtDesc(Long memberId);
-
 }

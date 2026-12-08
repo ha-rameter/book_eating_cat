@@ -1259,3 +1259,32 @@ h3,
   margin: 0 0 24px;
   color: var(--muted);
 }
+
+.not-found {
+  max-width: 480px;
+  margin: 96px auto;
+  padding: 0 20px;
+  text-align: center;
+}
+
+.not-found-code {
+  margin: 0;
+  font-family: 'Nanum Myeongjo', serif;
+  font-size: 56px;
+  color: var(--line);
+}
+
+.not-found h1 {
+  margin: 4px 0 10px;
+  font-family: 'Nanum Myeongjo', serif;
+  font-size: 26px;
+}
+
+.not-found p {
+  margin: 0 0 24px;
+  color: var(--muted);
+}
+
+.share-button {
+  min-width: 96px;
+}

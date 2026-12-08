@@ -3,6 +3,7 @@ import { deletePost, getPost, likePost } from '../../../api.js';
 import StateBox from '../main/StateBox';
 import ConfirmModal from '../../common/ConfirmModal';
 import LikeButton from '../detail/LikeButton.jsx';
+import ShareButton from '../../common/ShareButton';
 import './Club.css';
 
 // 이야기 상세 (POST-03, POST-06)
@@ -29,6 +30,10 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
       active = false;
     };
   }, [postId]);
+
+  useEffect(() => {
+    if (post?.title) document.title = `${post.title} | 부글`;
+  }, [post?.title]);
 
   const canManage = Boolean(user) && post && (user.role === 'ADMIN' || user.id === post.memberId);
 
@@ -118,6 +123,7 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
       />
       <div className="post-detail-engagement">
         <LikeButton key={post.id} liked={post.liked} likeCount={post.likeCount} onLike={handleLike} />
+        <ShareButton />
         <div className="like-btn">
           <button
             type="button"

@@ -32,7 +32,4 @@ public interface BookRatingRepository extends JpaRepository<BookRating, Long> {
         Long getBookId();
         Integer getRating();
     }
-
-    List<BookRating> findByMemberIdOrderByCreatedAtDesc(Long memberId);
-
 }
