@@ -313,9 +313,9 @@ function App() {
 
   return (
     <div
-      className={`app${page === "home" ? " app-home" : ""}${homeScrolled && page === "home" ? " app-home-scrolled" : ""}`}
+      className={`app${page === "home" && userChecked && !user ? " app-home" : ""}${homeScrolled && page === "home" && userChecked && !user ? " app-home-scrolled" : ""}`}
     >
-      <Header
+      {(page !== "home" || userChecked) && <Header
         user={user}
         onMenuOpen={() => setMenuOpen(true)}
         onGoHome={() => window.location.assign("/")}
@@ -323,7 +323,7 @@ function App() {
         onGoLogin={goLogin}
         onLogout={handleLogout}
         onGoMyPage={goMyPage}
-      />
+      />}
       <HamburgerMenu
         open={menuOpen}
         current={page}
@@ -334,7 +334,7 @@ function App() {
         <div className={`notice notice-${notice.type}`}>{notice.text}</div>
       )}
 
-      {page === "home" && <HomeHero disabled={menuOpen} />}
+      {page === "home" && userChecked && !user && <HomeHero disabled={menuOpen} />}
       <main className="main" id="main-content" tabIndex={-1}>
         {page === "home" && (
           <HomePage
