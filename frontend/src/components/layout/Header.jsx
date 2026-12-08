@@ -20,13 +20,11 @@ function Header({ onMenuOpen, onGoHome, onGoRegister, user, onGoLogin, onLogout 
             </>
           ) : (
             <button className="btn" type="button" onClick={onGoLogin}>로그인</button>
-
-              )}
-          <button className="btn btn-primary site-header-create" type="button" onClick={onGoRegister}>
-          <span aria-hidden="true">+</span> 새 도서 등록
-        </button>
+          )}
+          <button className="btn btn-primary site-header-create" type="button" onClick={onGoRegister} aria-label="새 도서 등록">
+            <span aria-hidden="true">+</span> 새 도서 등록
+          </button>
         </div>
-
       </div>
     </header>
   );
