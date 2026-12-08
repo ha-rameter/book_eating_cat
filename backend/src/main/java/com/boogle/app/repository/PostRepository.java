@@ -42,6 +42,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
                       Pageable pageable);
 
     @Query("select p from Post p where p.notice = false and p.board.active = true "
+            + "and (p.likeCount + p.commentCount) > 0 "
             + "order by (p.likeCount + p.commentCount) desc, p.createdAt desc, p.id desc")
     List<Post> findPopular(Pageable pageable);
 }
