@@ -99,6 +99,14 @@ public class BookService {
         bookRepository.delete(book);
     }
 
+    public byte[] findCover(Long id) {
+        byte[] image = getBook(id).getImage();
+        if (image == null || image.length == 0) {
+            throw new NotFoundException("표지가 없는 도서입니다.");
+        }
+        return image;
+    }
+
     private PageRequest pageRequest(int page, int size, Sort order) {
         return PageRequest.of(page - 1, Math.min(size, 100), order);
     }

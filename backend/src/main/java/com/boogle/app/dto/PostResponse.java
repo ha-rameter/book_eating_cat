@@ -50,7 +50,7 @@ public class PostResponse {
         if (post.getBook() != null) {
             this.bookId = post.getBook().getId();
             this.bookTitle = post.getBook().getTitle();
-            this.bookCoverUrl = post.getBook().getImageUrl();
+            this.bookCoverUrl = post.getBook().getCoverUrl();
         }
         this.likeCount = post.getLikeCount();
         this.commentCount = post.getCommentCount();
