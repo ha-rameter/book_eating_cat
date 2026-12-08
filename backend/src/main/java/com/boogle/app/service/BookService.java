@@ -13,6 +13,7 @@ import com.boogle.app.repository.BookRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,6 +60,14 @@ public class BookService {
     public Page<BookResponse> findMyBooks(int page, int size, Long memberId) {
         Page<Book> books = bookRepository.findByMemberId(memberId, pageRequest(page, size, RECENT_FIRST));
         return withViewerFeedback(books, memberId);
+    }
+
+    public Page<BookResponse> findMyLikedBooks(Long memberId, Pageable pageable) {
+        return withViewerFeedback(bookRepository.findLikedBooks(memberId, pageable), memberId);
+    }
+
+    public Page<BookResponse> findMyRatedBooks(Long memberId, Pageable pageable) {
+        return withViewerFeedback(bookRepository.findRatedBooks(memberId, pageable), memberId);
     }
 
     public BookResponse findById(Long id, Long memberId) {
