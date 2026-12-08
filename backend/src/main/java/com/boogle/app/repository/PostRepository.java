@@ -23,6 +23,10 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     @Query("update Post p set p.likeCount = p.likeCount + 1 where p.id = :id")
     int incrementLikeCount(@Param("id") Long id);
 
+    @Modifying
+    @Query("update Post p set p.likeCount = case when p.likeCount > 0 then p.likeCount - 1 else 0 end where p.id = :id")
+    int decrementLikeCount(@Param("id") Long id);
+
     @Query(value = "select p from Post p join p.member m left join p.book b where p.board.id = :boardId "
             + "and (:keyword is null "
             + "or (:searchType = 'title' and p.title like concat('%', :keyword, '%') escape '\\') "

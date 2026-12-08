@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { deletePost, getPost } from '../../../api.js';
+import { deletePost, getPost, likePost } from '../../../api.js';
 import StateBox from '../main/StateBox';
 import ConfirmModal from '../../common/ConfirmModal';
 import LikeButton from '../detail/LikeButton.jsx';
@@ -32,14 +32,21 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
 
   const canManage = Boolean(user) && post && (user.role === 'ADMIN' || user.id === post.memberId);
 
-  // 서버 연결 전에는 화면 안에서만 좋아요 상태를 바꾼다.
-  function handleLike(nextLiked) {
-    setPost((current) => ({
-      ...current,
-      liked: nextLiked,
-      likeCount: Math.max(0, (current.likeCount ?? 0) + (nextLiked ? 1 : -1)),
-    }));
-    return true;
+  async function handleLike(nextLiked) {
+    if (!user) {
+      onError('로그인이 필요해요. 로그인한 뒤 좋아요를 누를 수 있어요.');
+      return false;
+    }
+    try {
+      const result = await likePost(post.id, nextLiked);
+      setPost((current) => current?.id === result.postId
+        ? { ...current, liked: result.liked, likeCount: result.likeCount }
+        : current);
+      return true;
+    } catch (err) {
+      onError(err.message);
+      return false;
+    }
   }
 
   function handleDelete() {

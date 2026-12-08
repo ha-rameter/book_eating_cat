@@ -25,6 +25,7 @@ public class PostResponse {
     private String bookTitle;
     private String bookCoverUrl;
     private Integer likeCount;
+    private boolean liked;
     private Integer commentCount;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
