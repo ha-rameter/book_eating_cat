@@ -215,6 +215,43 @@ export async function getPost(id) {
   return await res.json();
 }
 
+// CMT-01 이야기 덧글 목록
+export async function getPostComments(postId) {
+  const res = await fetch(`/posts/${postId}/comments`);
+  if (!res.ok) {
+    throw await readError(res, "덧글을 불러오지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// CMT-02 이야기 덧글 작성
+export async function createPostComment(postId, content) {
+  const res = await fetch(`/posts/${postId}/comments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content }),
+  });
+  if (!res.ok) {
+    throw await readError(res, "덧글을 저장하지 못했습니다.");
+  }
+  return await res.json();
+}
+
+export async function updatePostComment(id, content) {
+  const res = await fetch(`/comments/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content }),
+  });
+  if (!res.ok) throw await readError(res, '댓글을 수정하지 못했습니다.');
+  return await res.json();
+}
+
+export async function deletePostComment(id) {
+  const res = await fetch(`/comments/${id}`, { method: 'DELETE' });
+  if (!res.ok) throw await readError(res, '댓글을 삭제하지 못했습니다.');
+}
+
 // POST-07, POST-08 이야기 좋아요와 취소
 export async function likePost(id, liked) {
   const res = await fetch(`/posts/${id}/likes`, { method: liked ? "POST" : "DELETE" });
