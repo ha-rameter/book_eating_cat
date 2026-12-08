@@ -102,9 +102,11 @@ export async function getMyBooks() {
   return res.json();
 }
 
-// 내 활동 목록
-export async function getMyActivities(type) {
-  const res = await fetch(`/members/me/activities?type=${type}`);
+// 마이페이지 목록
+export async function getMyList(url, page = 1) {
+  const sep = url.includes("?") ? "&" : "?";
+  const res = await fetch(`${url}${sep}page=${page}`);
   if (!res.ok) throw await failWith(res, "목록을 불러오지 못했어요.");
-  return res.json();
+  const items = await res.json();
+  return { items, total: Number(res.headers.get("X-Total-Count")) || items.length };
 }

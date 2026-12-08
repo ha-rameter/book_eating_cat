@@ -35,3 +35,4 @@
 .mypage-item-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .mypage-stars { color: #1a1a1a; letter-spacing: 1px; white-space: nowrap; }
 .mypage-item-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mypage-more { display: block; margin: 12px auto 0; }
