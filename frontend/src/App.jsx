@@ -10,7 +10,7 @@ import BookForm from "./components/pages/form/BookForm";
 import ClubPage from "./components/pages/club/ClubPage";
 import PostDetail from "./components/pages/club/PostDetail";
 import PostForm from "./components/pages/club/PostForm";
-import { createBook, deleteBook, updateBook } from "./api.js";
+import { createBook, deleteBook, likeBook, rateBook, removeBookRating, updateBook } from "./api.js";
 import LoginPage from "./components/pages/auth/LoginPage";
 import { getMe, logout } from "./authApi";
 
@@ -61,6 +61,7 @@ function App() {
   const [notice, setNotice] = useState(null);
   // 로그인한 사용자 정보 게스트는 null
   const [user, setUser] = useState(null);
+  const [userChecked, setUserChecked] = useState(false);
 
   useEffect(() => {
     const path = makeClubPath(page, clubBoard, selectedPostId);
@@ -117,8 +118,16 @@ function App() {
   }, []);
 
   useEffect(() => {
-    getMe().then(setUser).catch(() => setUser(null));
+    getMe().then(setUser).catch(() => setUser(null)).finally(() => setUserChecked(true));
   }, []);
+
+  // 로그인 없이 글쓰기 주소로 들어오면 로그인 화면으로 보낸다
+  useEffect(() => {
+    if (userChecked && !user && (page === "postWrite" || page === "postEdit")) {
+      setPage("login");
+      setNotice({ type: "error", text: "로그인이 필요해요." });
+    }
+  }, [userChecked, user, page]);
 
   function goHome() {
     setPage("home");
@@ -133,7 +142,16 @@ function App() {
     setPage("detail");
   }
 
+  function needLogin(text) {
+    setPage("login");
+    setNotice({ type: "error", text });
+  }
+
   function goRegister() {
+    if (!user) {
+      needLogin("로그인이 필요해요. 로그인한 뒤 도서를 등록할 수 있어요.");
+      return;
+    }
     setPage("register");
   }
 
@@ -156,6 +174,11 @@ function App() {
   }
 
   function goPostWrite() {
+    if (!user) {
+      setPage("login");
+      setNotice({ type: "error", text: "로그인이 필요해요. 로그인한 뒤 이야기를 남길 수 있어요." });
+      return;
+    }
     setEditingPost(null);
     setPage("postWrite");
   }
@@ -175,28 +198,19 @@ function App() {
       const book = await createBook(form);
       goDetail(book.id);
       setNotice({ type: "success", text: "도서를 등록했어요." });
-    } catch {
-      setNotice({
-        type: "error",
-        text: "도서를 등록하지 못했어요. 다시 시도해 주세요.",
-      });
+    } catch (err) {
+      setNotice({ type: "error", text: err.message || "도서를 등록하지 못했어요. 다시 시도해 주세요." });
     }
   }
   async function handleUpdate(id, changes) {
     try {
       if (Object.keys(changes).length > 0) {
-        await updateBook(id, {
-          ...changes,
-          updatedAt: new Date().toISOString(),
-        });
+        await updateBook(id, changes);
       }
       goDetail(id);
       setNotice({ type: "success", text: "도서 정보를 수정했어요." });
-    } catch {
-      setNotice({
-        type: "error",
-        text: "도서 정보를 저장하지 못했어요. 다시 시도해 주세요.",
-      });
+    } catch (err) {
+      setNotice({ type: "error", text: err.message || "도서 정보를 저장하지 못했어요. 다시 시도해 주세요." });
     }
   }
   async function handleDelete(id) {
@@ -204,44 +218,40 @@ function App() {
       await deleteBook(id);
       goHome();
       setNotice({ type: "success", text: "도서를 삭제했어요." });
-    } catch {
-      setNotice({
-        type: "error",
-        text: "도서를 삭제하지 못했어요. 다시 시도해 주세요.",
-      });
+    } catch (err) {
+      setNotice({ type: "error", text: err.message || "도서를 삭제하지 못했어요. 다시 시도해 주세요." });
     }
   }
 
   async function handleLike(book, liked) {
     // API-10
-    const nextLikeCount = Math.max(0, (book.likeCount ?? 0) + (liked ? 1 : -1));
-
-    const updated = await updateBook(book.id, {
-      likeCount: nextLikeCount,
-      updatedAt: new Date().toISOString(),
-    });
-    setNotice({
-      type: "success",
-      text: liked ? "좋아요를 눌렀어요." : "좋아요를 취소했어요.",
-    });
-    return updated;
+    if (!user) {
+      needLogin("로그인이 필요해요. 로그인한 뒤 좋아요를 누를 수 있어요.");
+      return null;
+    }
+    try {
+      const result = await likeBook(book.id, liked);
+      setNotice({ type: "success", text: result.liked ? "좋아요를 눌렀어요." : "좋아요를 취소했어요." });
+      return { ...book, liked: result.liked, likeCount: result.likeCount };
+    } catch (err) {
+      setNotice({ type: "error", text: err.message });
+      return null;
+    }
   }
 
-  async function handleRate(book, score) {
-    // API-15 별점 주기
-    const currentCount = Number(book.reviewCount) || 0;
-    const currentAverage = Number(book.review) || 0;
-
-    const nextCount = currentCount + 1;
-    const nextAverage = (currentAverage * currentCount + score) / nextCount;
-
-    const updated = await updateBook(book.id, {
-      review: Math.round(nextAverage * 10) / 10,
-      reviewCount: nextCount,
-      updatedAt: new Date().toISOString(),
-    });
-    setNotice({ type: "success", text: "별점을 남겼어요." });
-    return updated;
+  async function handleRate(bookId, score) {
+    if (!user) {
+      needLogin("로그인이 필요해요. 로그인한 뒤 별점을 남길 수 있어요.");
+      return null;
+    }
+    try {
+      const result = score === null ? await removeBookRating(bookId) : await rateBook(bookId, score);
+      setNotice({ type: "success", text: score === null ? "별점을 취소했어요." : "별점을 저장했어요." });
+      return result;
+    } catch (err) {
+      setNotice({ type: "error", text: err.message });
+      return null;
+    }
   }
 
   async function handleLogout() {
@@ -290,6 +300,8 @@ function App() {
         {page === "detail" && (
           <BookDetail
             bookId={selectedId}
+            user={user}
+            onLogin={goLogin}
             onBack={goHome}
             onEdit={goEdit}
             onDelete={handleDelete}
@@ -305,6 +317,7 @@ function App() {
         {page === "club" && (
           <ClubPage
             board={clubBoard}
+            user={user}
             onChangeBoard={goClub}
             onOpenPost={goPost}
             onWrite={goPostWrite}
@@ -314,6 +327,7 @@ function App() {
         {page === "post" && (
           <PostDetail
             postId={selectedPostId}
+            user={user}
             onBack={() => goClub()}
             onEdit={goPostEdit}
             onDeleted={() => {
@@ -327,6 +341,8 @@ function App() {
         {(page === "postWrite" || page === "postEdit") && (
           <PostForm
             mode={page === "postWrite" ? "create" : "edit"}
+            user={user}
+            onGoRegister={goRegister}
             defaultBoard={clubBoard}
             initialPost={editingPost}
             onSaved={(post) => {

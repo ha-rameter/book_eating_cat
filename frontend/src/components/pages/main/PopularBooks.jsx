@@ -33,7 +33,7 @@ function PopularBooks({ onSelect, reloadKey }) {
     <section className="section" id="popular">
       <div className="section-head">
         <h2 className="section-title">
-          인기 도서 <small>좋아요 많은 순, 같으면 별점, 최신 등록순</small>
+          인기 도서 <small>독자들이 가장 아끼는 책</small>
         </h2>
         {popular.length > SHOW && (
           <span className="position">

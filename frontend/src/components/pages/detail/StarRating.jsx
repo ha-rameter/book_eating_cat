@@ -1,6 +1,6 @@
 
 // 별점 표시 및 선택 컴포넌트
-function StarRating({ value = 0, count, onChange }) {
+function StarRating({ value = 0, count, onChange, disabled = false }) {
   const interactive = typeof onChange === 'function';
   const score = Number(value) || 0;
 
@@ -26,6 +26,7 @@ function StarRating({ value = 0, count, onChange }) {
           type="button"
           className={`detail-star ${star <= score ? 'active' : ''}`}
           onClick={() => onChange(star)}
+          disabled={disabled}
           aria-label={`${star}점`}
           aria-pressed={score === star}
         >

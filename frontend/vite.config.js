@@ -6,7 +6,7 @@ export default defineConfig({
   server: {
     host: true,
     proxy: {
-      '/books': 'http://localhost:3000',
+      '/books': 'http://localhost:8080',
       '/api': 'http://localhost:3000',
       '/auth': 'http://localhost:8080',
       '/members': 'http://localhost:8080',
