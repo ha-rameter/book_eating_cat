@@ -1,10 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getBoards, getPopularPosts, getPosts } from '../../../api.js';
 import StateBox from '../main/StateBox';
 import './Club.css';
 
 const PAGE_SIZE = 10;
 const TINTS = ['#f4f2ee', '#f1f1f1', '#f3f1ef', '#efefed', '#f5f3f0'];
+
+function readListQuery() {
+  const params = new URLSearchParams(window.location.search);
+  const page = Number(params.get('page'));
+  const type = params.get('type');
+  return {
+    page: Number.isInteger(page) && page > 0 ? page : 1,
+    keyword: params.get('q') ?? '',
+    type: ['title', 'content', 'author', 'book'].includes(type) ? type : 'title',
+  };
+}
 
 export function formatPostDate(value) {
   const date = new Date(value);
@@ -21,11 +32,13 @@ function ClubPage({ board, user, onChangeBoard, onOpenPost, onWrite }) {
   const [boards, setBoards] = useState([]);
   const [posts, setPosts] = useState([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [searchType, setSearchType] = useState('title');
-  const [input, setInput] = useState('');
-  const [keyword, setKeyword] = useState('');
-  const [searchedType, setSearchedType] = useState('title');
+  const [initialQuery] = useState(readListQuery);
+  const [page, setPage] = useState(initialQuery.page);
+  const [searchType, setSearchType] = useState(initialQuery.type);
+  const [input, setInput] = useState(initialQuery.keyword);
+  const [keyword, setKeyword] = useState(initialQuery.keyword);
+  const [searchedType, setSearchedType] = useState(initialQuery.type);
+  const shownBoard = useRef(board);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -37,6 +50,8 @@ function ClubPage({ board, user, onChangeBoard, onOpenPost, onWrite }) {
   }, []);
 
   useEffect(() => {
+    if (shownBoard.current === board) return;
+    shownBoard.current = board;
     setPage(1);
     setInput('');
     setKeyword('');
@@ -65,6 +80,21 @@ function ClubPage({ board, user, onChangeBoard, onOpenPost, onWrite }) {
     return () => {
       active = false;
     };
+  }, [board, page, keyword, searchedType, popular]);
+
+  useEffect(() => {
+    if (shownBoard.current !== board) return;
+    const params = new URLSearchParams();
+    if (!popular && page > 1) params.set('page', String(page));
+    if (!popular && keyword) {
+      params.set('q', keyword);
+      params.set('type', searchedType);
+    }
+    const query = params.toString();
+    const next = window.location.pathname + (query ? `?${query}` : '');
+    if (next !== window.location.pathname + window.location.search) {
+      window.history.replaceState(null, '', next);
+    }
   }, [board, page, keyword, searchedType, popular]);
 
   function handleSearch(event) {

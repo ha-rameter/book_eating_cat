@@ -4,6 +4,7 @@ import LikeButton from './LikeButton.jsx';
 import StarRating from './StarRating.jsx';
 import BookReviews from './BookReviews.jsx';
 import ConfirmModal from '../../common/ConfirmModal';
+import ShareButton from '../../common/ShareButton';
 import './BookDetail.css';
 
 const RATING_LABELS = ['', '아쉬웠어요', '그저 그랬어요', '괜찮았어요', '좋았어요', '인생 책이에요'];
@@ -70,6 +71,10 @@ function BookDetail({ bookId, user, onLogin, onBack, onEdit, onDelete, onLike, o
       ? value
       : date.toLocaleString('ko-KR');
   };
+
+  useEffect(() => {
+    if (book?.title) document.title = `${book.title} | 부글`;
+  }, [book?.title]);
 
   // LikeButton에서 전달한 좋아요 상태를 상위 App에 전달
   const handleLike = async (nextLiked) => {
@@ -236,6 +241,8 @@ function BookDetail({ bookId, user, onLogin, onBack, onEdit, onDelete, onLike, o
               likeCount={book.likeCount ?? 0}
               onLike={handleLike}
             />
+
+            <ShareButton />
 
             {canManage && (
               <>
