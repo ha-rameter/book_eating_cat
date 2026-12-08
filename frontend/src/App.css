@@ -135,7 +135,7 @@ textarea {
   bottom: -5px;
   left: 0;
   height: 2px;
-  background: #00a8a0;
+  background: var(--ink);
 }
 
 .site-header-create {
@@ -257,7 +257,7 @@ textarea {
 
 .side-menu-link:not(:disabled):hover,
 .side-menu-link.is-current {
-  background: #f4f9f8;
+  background: var(--primary-soft);
 }
 
 .side-menu-link-soon {
@@ -272,21 +272,21 @@ textarea {
 .side-menu-soon-badge {
   padding: 2px 8px;
   border-radius: 6px;
-  background: #f7efe1;
-  color: #9a6423;
+  background: var(--primary-soft);
+  color: var(--muted);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
 
 .side-menu-link.is-current {
-  border-left-color: #00a8a0;
+  border-left-color: var(--ink);
   font-weight: 700;
 }
 
 .side-menu-close:focus-visible,
 .side-menu-link:focus-visible {
-  outline: 2px solid #00a8a0;
+  outline: 2px solid var(--ink);
   outline-offset: -2px;
 }
 
@@ -306,7 +306,7 @@ textarea {
 }
 
 .side-menu-github:focus-visible {
-  outline: 2px solid #00a8a0;
+  outline: 2px solid var(--ink);
   outline-offset: -2px;
 }
 
@@ -350,7 +350,7 @@ textarea {
 
 .guide-modal-kicker {
   margin: 0 0 4px;
-  color: #008e88;
+  color: var(--muted);
   font-size: 13px;
   font-weight: 700;
 }
@@ -404,7 +404,7 @@ textarea {
 
 .guide-modal-close:focus-visible,
 .guide-modal-footer .btn:focus-visible {
-  outline: 2px solid #00a8a0;
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
