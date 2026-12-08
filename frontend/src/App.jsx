@@ -216,6 +216,8 @@ function App() {
   }
 
   async function handleLogout() {
+    if (!window.confirm("로그아웃할까요?")) return;
+    
     try {
       await logout();
       setUser(null);
