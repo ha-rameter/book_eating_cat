@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="3f2cb29f-c52e-489e-a544-dcb468b5c592" name="변경" comment="" />
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="ExternalProjectsManager">
+    <system id="GRADLE">
+      <state>
+        <projects_view>
+          <tree_state>
+            <expand>
+              <path>
+                <item name="" type="6a2764b6:ExternalProjectsStructure$RootNode" />
+                <item name="boogle-app" type="f1a62948:ProjectNode" />
+              </path>
+            </expand>
+            <select />
+          </tree_state>
+        </projects_view>
+      </state>
+    </system>
+  </component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.000102648517093" />
+      <entry key="MS500" value="1.1671897183651332" />
+      <entry key="S2" value="2.052289531752286" />
+      <entry key="S5" value="3.0852623286371883" />
+      <entry key="S10" value="3.8203215914453255" />
+      <entry key="S30" value="4.540528067762322" />
+      <entry key="S60" value="4.760613993000252" />
+      <entry key="M2" value="4.877776853498687" />
+      <entry key="M5" value="4.9504877453496405" />
+      <entry key="M10" value="4.97513869596073" />
+      <entry key="M15" value="4.983402324033856" />
+      <entry key="M30" value="4.991689400104778" />
+      <entry key="H1" value="4.995841754825035" />
+      <entry key="H2" value="4.997920140511123" />
+      <entry key="H4" value="4.998959885955838" />
+      <entry key="D1" value="4.9998266220558065" />
+      <entry key="W1" value="4.999975231095151" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="0.0" />
+      <entry key="S60" value="0.0" />
+      <entry key="M2" value="0.0" />
+      <entry key="M5" value="0.0" />
+      <entry key="M10" value="0.0" />
+      <entry key="M15" value="0.0" />
+      <entry key="M30" value="0.0" />
+      <entry key="H1" value="0.0" />
+      <entry key="H2" value="0.0" />
+      <entry key="H4" value="0.0" />
+      <entry key="D1" value="0.0" />
+      <entry key="W1" value="0.0" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="0.9396178621048947" />
+      <entry key="MS500" value="1.152280628719509" />
+      <entry key="S2" value="2.044832766302484" />
+      <entry key="S5" value="3.0798444832571317" />
+      <entry key="S10" value="3.8166187597742107" />
+      <entry key="S30" value="4.538951006508143" />
+      <entry key="S60" value="4.759771810719527" />
+      <entry key="M2" value="4.87734138048655" />
+      <entry key="M5" value="4.950309972766727" />
+      <entry key="M10" value="4.9750492011249925" />
+      <entry key="M15" value="4.983342524727525" />
+      <entry key="M30" value="4.99165943219655" />
+      <entry key="H1" value="4.995826753766953" />
+      <entry key="H2" value="4.997912635701056" />
+      <entry key="H4" value="4.9989561324799165" />
+      <entry key="D1" value="4.999825996327699" />
+      <entry key="W1" value="4.9999751417017775" />
+    </decayedShown>
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "node.js.detected.package.jshint": "true",
+    "node.js.selected.package.jshint": ""
+  }
+}]]></component>
+  <component name="RecentsManager">
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\User\Documents\GitHub\book_eating_cat2\book_eating_cat" />
+    </key>
+  </component>
+  <component name="TaskManager">
+    <servers />
+  </component>
+</project>
