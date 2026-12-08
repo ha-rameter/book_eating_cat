@@ -5,6 +5,7 @@ import com.boogle.app.entity.Member;
 import com.boogle.app.entity.Post;
 import com.boogle.app.entity.PostComment;
 import com.boogle.app.exception.NotFoundException;
+import com.boogle.app.service.AuthService;
 import com.boogle.app.repository.PostCommentRepository;
 import com.boogle.app.repository.PostRepository;
 import lombok.RequiredArgsConstructor;
@@ -38,5 +39,33 @@ public class PostCommentService {
         PostComment comment = commentRepository.saveAndFlush(new PostComment(post, member, content.trim()));
         postRepository.incrementCommentCount(postId);
         return new PostCommentResponse(comment);
+    }
+
+    @Transactional
+    public PostCommentResponse update(Long id, String content, Member member) {
+        PostComment comment = findComment(id);
+        AuthService.checkOwner(comment.getMember(), member);
+        String trimmed = content.trim();
+        if (!comment.getContent().equals(trimmed)) {
+            comment.updateContent(trimmed);
+            commentRepository.flush();
+        }
+        return new PostCommentResponse(comment);
+    }
+
+    @Transactional
+    public void delete(Long id, Member member) {
+        PostComment comment = findComment(id);
+        AuthService.checkOwner(comment.getMember(), member);
+        Long postId = comment.getPost().getId();
+        postRepository.findByIdForUpdate(postId)
+                .orElseThrow(() -> new NotFoundException("이야기를 찾을 수 없어요."));
+        commentRepository.delete(comment);
+        postRepository.decrementCommentCount(postId);
+    }
+
+    private PostComment findComment(Long id) {
+        return commentRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new NotFoundException("댓글을 찾을 수 없어요."));
     }
 }

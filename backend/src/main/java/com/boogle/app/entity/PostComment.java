@@ -41,4 +41,9 @@ public class PostComment {
         this.member = member;
         this.content = content;
     }
+
+    public void updateContent(String content) {
+        this.content = content;
+        this.updatedAt = LocalDateTime.now();
+    }
 }

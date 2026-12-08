@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { createPostComment, deletePost, getPost, getPostComments, likePost } from '../../../api.js';
+import { createPostComment, deletePost, deletePostComment, getPost, getPostComments, likePost, updatePostComment } from '../../../api.js';
 import StateBox from '../main/StateBox';
 import ConfirmModal from '../../common/ConfirmModal';
 import LikeButton from '../detail/LikeButton.jsx';
@@ -30,6 +30,11 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
   const [commentDraft, setCommentDraft] = useState('');
   const [commentSaving, setCommentSaving] = useState(false);
   const [commentSubmitError, setCommentSubmitError] = useState('');
+  const [editingCommentId, setEditingCommentId] = useState(null);
+  const [editDraft, setEditDraft] = useState('');
+  const [commentBusyId, setCommentBusyId] = useState(null);
+  const [commentActionError, setCommentActionError] = useState('');
+  const [deletingCommentId, setDeletingCommentId] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -37,6 +42,8 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
     setCommentsOpen(false);
     setComments(null);
     setCommentDraft('');
+    setEditingCommentId(null);
+    setDeletingCommentId(null);
     getPost(postId)
       .then((data) => {
         if (!active) return;
@@ -98,6 +105,43 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
       setCommentSubmitError(err.message);
     } finally {
       setCommentSaving(false);
+    }
+  }
+
+  async function handleCommentUpdate(event) {
+    event.preventDefault();
+    const content = editDraft.trim();
+    if (!content || commentBusyId !== null) return;
+    const id = editingCommentId;
+    setCommentBusyId(id);
+    setCommentActionError('');
+    try {
+      const updated = await updatePostComment(id, content);
+      setComments((current) => current.map((comment) => comment.id === id ? updated : comment));
+      setEditingCommentId(null);
+    } catch (err) {
+      setCommentActionError(err.message);
+    } finally {
+      setCommentBusyId(null);
+    }
+  }
+
+  async function handleCommentDelete() {
+    const id = deletingCommentId;
+    if (id === null || commentBusyId !== null) return;
+    setCommentBusyId(id);
+    setCommentActionError('');
+    try {
+      await deletePostComment(id);
+      setComments((current) => current.filter((comment) => comment.id !== id));
+      setPost((current) => ({ ...current, commentCount: Math.max(0, (current.commentCount ?? 0) - 1) }));
+      if (editingCommentId === id) setEditingCommentId(null);
+      setDeletingCommentId(null);
+    } catch (err) {
+      setCommentActionError(err.message);
+      setDeletingCommentId(null);
+    } finally {
+      setCommentBusyId(null);
     }
   }
 
@@ -202,12 +246,29 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
                   <div className="post-comment-meta">
                     <strong>{comment.memberName}</strong>
                     {comment.createdAt && <time>{new Date(comment.createdAt).toLocaleString('ko-KR')}</time>}
+                    {comment.updatedAt && <span>수정됨</span>}
+                    {user && (user.role === 'ADMIN' || user.id === comment.memberId) && (
+                      <span className="post-comment-actions">
+                        <button type="button" className="btn" disabled={commentBusyId !== null} onClick={() => { setEditingCommentId(comment.id); setEditDraft(comment.content); setCommentActionError(''); }}>수정</button>
+                        <button type="button" className="btn btn-danger" disabled={commentBusyId !== null} onClick={() => { setDeletingCommentId(comment.id); setCommentActionError(''); }}>삭제</button>
+                      </span>
+                    )}
                   </div>
-                  <p>{wrapCommentContent(comment.content)}</p>
+                  {editingCommentId === comment.id ? (
+                    <form className="post-comment-form" onSubmit={handleCommentUpdate}>
+                      <textarea className="input" aria-label="댓글 수정" value={editDraft} onChange={(event) => setEditDraft(event.target.value)} maxLength={500} rows={3} disabled={commentBusyId !== null} />
+                      {commentActionError && <p className="post-comment-error" role="alert">{commentActionError}</p>}
+                      <div className="post-comment-form-actions">
+                        <small>{editDraft.length} / 500자</small>
+                        <span><button type="button" className="btn" onClick={() => setEditingCommentId(null)} disabled={commentBusyId !== null}>취소</button>{' '}<button type="submit" className="btn btn-primary" disabled={!editDraft.trim() || commentBusyId !== null}>저장</button></span>
+                      </div>
+                    </form>
+                  ) : <p>{wrapCommentContent(comment.content)}</p>}
                 </li>
               ))}
             </ul>
           )}
+          {commentActionError && editingCommentId === null && <p className="post-comment-error" role="alert">{commentActionError}</p>}
           {user ? (
             <form className="post-comment-form" onSubmit={handleCommentSubmit}>
               <label htmlFor="post-comment-content">덧글 남기기</label>
@@ -234,6 +295,7 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
           )}
         </section>
       )}
+      <ConfirmModal open={deletingCommentId !== null} title="댓글을 삭제할까요?" message="삭제한 댓글은 되돌릴 수 없어요." confirmText="삭제" danger onConfirm={handleCommentDelete} onCancel={() => setDeletingCommentId(null)} />
     </article>
   );
 }
