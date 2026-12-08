@@ -4,9 +4,11 @@ import com.boogle.app.entity.Member;
 import com.boogle.app.dto.PostRequest;
 import com.boogle.app.dto.PostResponse;
 import com.boogle.app.dto.PostUpdateRequest;
+import com.boogle.app.dto.PostLikeResponse;
 import com.boogle.app.exception.BadRequestException;
 import com.boogle.app.service.AuthService;
 import com.boogle.app.service.PostService;
+import com.boogle.app.service.PostLikeService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -24,6 +26,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class PostController {
     private final PostService postService;
+    private final PostLikeService postLikeService;
     private final AuthService authService;
     private final Validator validator;
 
@@ -50,6 +53,11 @@ public class PostController {
     @GetMapping("/{id}")
     public PostResponse getPost(@PathVariable Long id, HttpSession session) {
         return postService.findById(id, authService.findLoginMember(session));
+    }
+
+    @PostMapping("/{id}/likes")
+    public PostLikeResponse likePost(@PathVariable Long id, HttpSession session) {
+        return postLikeService.like(id, authService.requireLogin(session));
     }
 
     @PostMapping

@@ -1200,3 +1200,21 @@ h3,
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+
+.error-fallback {
+  max-width: 480px;
+  margin: 120px auto;
+  padding: 0 20px;
+  text-align: center;
+}
+
+.error-fallback h1 {
+  margin: 0 0 10px;
+  font-family: 'Nanum Myeongjo', serif;
+  font-size: 24px;
+}
+
+.error-fallback p {
+  margin: 0 0 24px;
+  color: var(--muted);
+}

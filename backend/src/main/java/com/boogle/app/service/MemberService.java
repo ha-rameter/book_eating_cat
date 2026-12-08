@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.boogle.app.dto.LoginRequest;
 import com.boogle.app.dto.PasswordChangeRequest;
 import com.boogle.app.dto.SignupRequest;
+import com.boogle.app.exception.BadRequestException;
 import com.boogle.app.exception.DuplicateException;
 import com.boogle.app.exception.BadRequestException;
 
@@ -50,6 +51,9 @@ public class MemberService {
 
     // 아이디 사용 가능 여부
     public boolean isLoginIdAvailable(String loginId) {
+        if (loginId == null || !loginId.matches("^[a-zA-Z0-9]{4,20}$")) {
+            throw new BadRequestException("아이디는 4~20자의 영문 대소문자와 숫자로만 입력해 주세요.");
+        }
         return !memberRepository.existsByLoginIdIgnoreCase(loginId);
     }
     

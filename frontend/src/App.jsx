@@ -123,6 +123,11 @@ function App() {
 
   useEffect(() => {
     getMe().then(setUser).catch(() => setUser(null)).finally(() => setUserChecked(true));
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("login") === "fail") {
+      setNotice({ type: "error", text: "구글 로그인에 실패했어요. 다시 시도해 주세요." });
+      window.history.replaceState(null, "", window.location.pathname);
+    }
   }, []);
 
   // 로그인 없이 글쓰기 주소로 들어오면 로그인 화면으로 보낸다
