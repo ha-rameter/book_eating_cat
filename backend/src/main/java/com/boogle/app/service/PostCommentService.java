@@ -1,0 +1,42 @@
+package com.boogle.app.service;
+
+import com.boogle.app.dto.PostCommentResponse;
+import com.boogle.app.entity.Member;
+import com.boogle.app.entity.Post;
+import com.boogle.app.entity.PostComment;
+import com.boogle.app.exception.NotFoundException;
+import com.boogle.app.repository.PostCommentRepository;
+import com.boogle.app.repository.PostRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class PostCommentService {
+    private final PostRepository postRepository;
+    private final PostCommentRepository commentRepository;
+    private final PostService postService;
+
+    @Transactional(readOnly = true)
+    public List<PostCommentResponse> findByPost(Long postId, Member viewer) {
+        postService.findById(postId, viewer);
+        return commentRepository.findByPostIdOrderByCreatedAtAscIdAsc(postId).stream()
+                .map(PostCommentResponse::new)
+                .toList();
+    }
+
+    @Transactional
+    public PostCommentResponse create(Long postId, String content, Member member) {
+        Post post = postRepository.findByIdForUpdate(postId)
+                .orElseThrow(() -> new NotFoundException("이야기를 찾을 수 없어요."));
+        if (!post.getBoard().getActive() && !member.isAdmin()) {
+            throw new NotFoundException("이야기를 찾을 수 없어요.");
+        }
+        PostComment comment = commentRepository.saveAndFlush(new PostComment(post, member, content.trim()));
+        postRepository.incrementCommentCount(postId);
+        return new PostCommentResponse(comment);
+    }
+}

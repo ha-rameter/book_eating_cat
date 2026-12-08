@@ -221,6 +221,14 @@
 .post-comment-meta time { color: var(--muted); font-size: 12px; }
 .post-comment p { margin: 8px 0 0; white-space: pre-wrap; }
 
+.post-comment-form { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
+.post-comment-form label { font-weight: 600; }
+.post-comment-form textarea { resize: vertical; }
+.post-comment-form-actions { display: flex; justify-content: space-between; align-items: center; }
+.post-comment-form-actions small, .post-comment-login-hint { color: var(--muted); }
+.post-comment-login-hint { margin-top: 24px; }
+.post-comment-error { margin: 0; color: var(--like); }
+
 .post-form {
   max-width: 820px;
   margin: 0 auto;

@@ -1,9 +1,20 @@
 import { useEffect, useState } from 'react';
-import { deletePost, getPost, likePost } from '../../../api.js';
+import { createPostComment, deletePost, getPost, getPostComments, likePost } from '../../../api.js';
 import StateBox from '../main/StateBox';
 import ConfirmModal from '../../common/ConfirmModal';
 import LikeButton from '../detail/LikeButton.jsx';
 import './Club.css';
+
+function wrapCommentContent(content) {
+  return content.replace(/\r\n?/g, '\n').split('\n').map((line) => {
+    const characters = Array.from(line);
+    const parts = [];
+    for (let index = 0; index < characters.length; index += 120) {
+      parts.push(characters.slice(index, index + 120).join(''));
+    }
+    return parts.join('\n');
+  }).join('\n');
+}
 
 // 이야기 상세 (POST-03, POST-06)
 function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
@@ -12,11 +23,20 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
   const [error, setError] = useState('');
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const [comments, setComments] = useState(null);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentsError, setCommentsError] = useState('');
+  const [commentsRetry, setCommentsRetry] = useState(0);
+  const [commentDraft, setCommentDraft] = useState('');
+  const [commentSaving, setCommentSaving] = useState(false);
+  const [commentSubmitError, setCommentSubmitError] = useState('');
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setCommentsOpen(false);
+    setComments(null);
+    setCommentDraft('');
     getPost(postId)
       .then((data) => {
         if (!active) return;
@@ -29,6 +49,18 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
       active = false;
     };
   }, [postId]);
+
+  useEffect(() => {
+    if (!commentsOpen) return;
+    let active = true;
+    setCommentsLoading(true);
+    setCommentsError('');
+    getPostComments(postId)
+      .then((list) => active && setComments(list))
+      .catch((err) => active && setCommentsError(err.message))
+      .finally(() => active && setCommentsLoading(false));
+    return () => { active = false; };
+  }, [postId, commentsOpen, commentsRetry]);
 
   const canManage = Boolean(user) && post && (user.role === 'ADMIN' || user.id === post.memberId);
 
@@ -46,6 +78,26 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
     } catch (err) {
       onError(err.message);
       return false;
+    }
+  }
+
+  async function handleCommentSubmit(event) {
+    event.preventDefault();
+    const content = commentDraft.trim();
+    if (!user || commentSaving || !content) return;
+    setCommentSaving(true);
+    setCommentSubmitError('');
+    try {
+      const created = await createPostComment(post.id, content);
+      setComments((current) => [...(current ?? []), created]);
+      setPost((current) => current?.id === created.postId
+        ? { ...current, commentCount: (current.commentCount ?? 0) + 1 }
+        : current);
+      setCommentDraft('');
+    } catch (err) {
+      setCommentSubmitError(err.message);
+    } finally {
+      setCommentSaving(false);
     }
   }
 
@@ -133,20 +185,52 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError }) {
 
       {commentsOpen && (
         <section id="post-comments" className="post-comments" aria-label="덧글 목록">
-          {(post.comments?.length ?? 0) === 0 ? (
+          {commentsLoading && <p className="post-comments-empty" role="status">덧글을 불러오는 중이에요...</p>}
+          {!commentsLoading && commentsError && (
+            <div className="post-comments-empty" role="alert">
+              <p>{commentsError}</p>
+              <button type="button" className="btn" onClick={() => setCommentsRetry((count) => count + 1)}>다시 불러오기</button>
+            </div>
+          )}
+          {!commentsLoading && !commentsError && comments?.length === 0 && (
             <p className="post-comments-empty">아직 덧글이 달리지 않았어요.</p>
-          ) : (
+          )}
+          {!commentsLoading && !commentsError && comments?.length > 0 && (
             <ul className="post-comments-list">
-              {post.comments.map((comment) => (
+              {comments.map((comment) => (
                 <li key={comment.id} className="post-comment">
                   <div className="post-comment-meta">
                     <strong>{comment.memberName}</strong>
                     {comment.createdAt && <time>{new Date(comment.createdAt).toLocaleString('ko-KR')}</time>}
                   </div>
-                  <p>{comment.content}</p>
+                  <p>{wrapCommentContent(comment.content)}</p>
                 </li>
               ))}
             </ul>
+          )}
+          {user ? (
+            <form className="post-comment-form" onSubmit={handleCommentSubmit}>
+              <label htmlFor="post-comment-content">덧글 남기기</label>
+              <textarea
+                id="post-comment-content"
+                className="input"
+                value={commentDraft}
+                onChange={(event) => setCommentDraft(event.target.value)}
+                placeholder="이야기에 대한 생각을 남겨 주세요."
+                maxLength={500}
+                rows={3}
+                disabled={commentSaving}
+              />
+              {commentSubmitError && <p className="post-comment-error" role="alert">{commentSubmitError}</p>}
+              <div className="post-comment-form-actions">
+                <small>{commentDraft.length} / 500자</small>
+                <button type="submit" className="btn btn-primary" disabled={commentSaving || !commentDraft.trim()}>
+                  {commentSaving ? '등록 중...' : '덧글 등록'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <p className="post-comment-login-hint">로그인하면 덧글을 남길 수 있어요.</p>
           )}
         </section>
       )}
