@@ -12,6 +12,7 @@ import com.boogle.app.exception.ForbiddenException;
 import com.boogle.app.exception.NotFoundException;
 import com.boogle.app.repository.BookRepository;
 import com.boogle.app.repository.PostRepository;
+import com.boogle.app.repository.PostLikeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -26,6 +27,7 @@ public class PostService {
     private static final List<String> SEARCH_TYPES = List.of("title", "content", "author", "book");
 
     private final PostRepository postRepository;
+    private final PostLikeRepository postLikeRepository;
     private final BoardService boardService;
     private final BookRepository bookRepository;
 
@@ -58,7 +60,9 @@ public class PostService {
         if (!post.getBoard().getActive() && (login == null || !login.isAdmin())) {
             throw new NotFoundException("이야기를 찾을 수 없어요.");
         }
-        return new PostResponse(post, true);
+        PostResponse response = new PostResponse(post, true);
+        response.setLiked(login != null && postLikeRepository.existsByPostIdAndMemberId(id, login.getId()));
+        return response;
     }
 
     @Transactional

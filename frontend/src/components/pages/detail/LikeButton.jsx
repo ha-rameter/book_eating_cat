@@ -1,10 +1,14 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 // 좋아요 버튼 (API-10)
 function LikeButton({ likeCount, liked: initialLiked, onLike }) {
   const [liked, setLiked] = useState(Boolean(initialLiked));
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setLiked(Boolean(initialLiked));
+  }, [initialLiked]);
 
   const handleClick = async (event) => {
     event.stopPropagation();
