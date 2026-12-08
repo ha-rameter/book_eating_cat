@@ -18,3 +18,7 @@
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: #eee; }
 .auth-links { display: flex; justify-content: space-between; margin-top: 16px; }
 .auth-link { background: none; border: none; padding: 0; color: #666; text-decoration: underline; cursor: pointer; font-size: .9rem; }
+.auth-row { display: flex; gap: 8px; }
+.auth-row .auth-input { flex: 1; min-width: 0; }
+.auth-check { white-space: nowrap; padding: 0 14px; }
+.auth-ok { color: #1e8e3e; font-size: .85rem; margin: 4px 0 0; }

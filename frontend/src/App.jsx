@@ -12,6 +12,7 @@ import PostForm from "./components/pages/club/PostForm";
 import { createBook, deleteBook, likeBook, rateBook, removeBookRating, updateBook } from "./api.js";
 import LoginPage from "./components/pages/auth/LoginPage";
 import { getMe, logout } from "./authApi";
+import SignupPage from "./components/pages/auth/SignupPage";
 
 
 // 북적북적 화면 주소: /club, /club/free, /club/story/3, /club/write
@@ -327,6 +328,17 @@ function App() {
           <LoginPage
             onLoginSuccess={(member) => { setUser(member); goHome(); }}
             onGoSignup={() => setPage("signup")}
+            onGoHome={goHome}
+          />
+        )}
+
+        {page === "signup" && (
+          <SignupPage
+            onSignupSuccess={() => {
+              setPage("login");
+              setNotice({ type: "success", text: "가입했어요. 로그인해 주세요." });
+            }}
+            onGoLogin={goLogin}
             onGoHome={goHome}
           />
         )}
