@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
-import { changeNickname, changePassword, getMyBooks, withdraw } from "../../../authApi";
-import WithdrawModal from "./WithdrawModal";
+import { changeNickname, changePassword, getMyActivities, getMyBooks, withdraw } from "../../../authApi";import WithdrawModal from "./WithdrawModal";
 import "./MyPage.css";
 
 const TABS = [
   { key: "books", label: "등록한 책" },
-  { key: "likes", label: "좋아요한 책" },
-  { key: "ratings", label: "내 별점" },
-  { key: "reviews", label: "내 리뷰" },
-  { key: "posts", label: "내 글" },
+  { key: "likes", label: "좋아요한 책", type: "liked-books" },
+  { key: "likedPosts", label: "좋아요한 글", type: "liked-posts" },
+  { key: "ratings", label: "내 별점", type: "ratings" },
+  { key: "reviews", label: "내 리뷰", type: "reviews" },
+  { key: "posts", label: "내 글", type: "posts" },
   { key: "comments", label: "내 댓글" },
 ];
 
@@ -17,12 +17,12 @@ function formatDate(value) {
   return new Date(value).toLocaleDateString("ko-KR");
 }
 
-function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice }) {
+function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice, onGoPost }) {
   const isGoogle = user.provider === "GOOGLE";
 
   // 활동 탭
   const [tab, setTab] = useState("books");
-  const [myBooks, setMyBooks] = useState([]);
+  const [items, setItems] = useState([]);
   const [listError, setListError] = useState("");
 
   // 닉네임
@@ -43,10 +43,21 @@ function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice }) {
   const [withdrawOpen, setWithdrawOpen] = useState(false);
 
   useEffect(() => {
-    if (tab !== "books") return;
-    getMyBooks()
-      .then((books) => { setMyBooks(books); setListError(""); })
-      .catch((err) => setListError(err.message));
+    setItems([]);
+    setListError("");
+    const current = TABS.find((t) => t.key === tab);
+
+    if (tab === "books") {
+      getMyBooks()
+        .then((books) => setItems(books.map((b) => ({
+          targetType: "book", targetId: b.id, title: b.title, sub: b.author,
+        }))))
+        .catch((err) => setListError(err.message));
+    } else if (current.type) {
+      getMyActivities(current.type)
+        .then(setItems)
+        .catch((err) => setListError(err.message));
+    }
   }, [tab]);
 
   async function handleNickname() {
@@ -86,7 +97,7 @@ function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice }) {
 
   return (
     <div className="mypage">
-      {/* ② 프로필 카드 */}
+      {/* 프로필 카드 */}
       <section className="mypage-profile">
         <div className="mypage-avatar" aria-hidden="true">{user.username.charAt(0)}</div>
         <div>
@@ -96,7 +107,7 @@ function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice }) {
         </div>
       </section>
 
-      {/* ③ 활동 탭 */}
+      {/* 활동 탭 */}
       <div className="mypage-tabs" role="tablist">
         {TABS.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
@@ -106,19 +117,27 @@ function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice }) {
           </button>
         ))}
       </div>
-
-      {/* ④ 활동 목록 */}
+    
+      {/* 마이 페이지 리스트 */}
       <ul className="mypage-list">
-        {tab !== "books" && <li className="mypage-empty">준비 중이에요.</li>}
-        {tab === "books" && listError && <li className="mypage-empty">{listError}</li>}
-        {tab === "books" && !listError && myBooks.length === 0 && (
-          <li className="mypage-empty">아직 등록한 책이 없어요.</li>
+        {tab === "comments" && <li className="mypage-empty">준비 중이에요.</li>}
+        {tab !== "comments" && listError && <li className="mypage-empty">{listError}</li>}
+        {tab !== "comments" && !listError && items.length === 0 && (
+          <li className="mypage-empty">아직 없어요.</li>
         )}
-        {tab === "books" && myBooks.map((book) => (
-          <li key={book.id}>
-            <button type="button" className="mypage-item" onClick={() => onGoDetail(book.id)}>
-              <span className="mypage-item-title">{book.title}</span>
-              <span className="mypage-item-sub">{book.author}</span>
+        {items.map((item, i) => (
+          <li key={`${item.targetType}-${item.targetId}-${i}`}>
+            <button type="button" className="mypage-item"
+              onClick={() => item.targetType === "post" ? onGoPost(item.targetId) : onGoDetail(item.targetId)}>
+              <span className="mypage-item-head">
+                <span className="mypage-item-title">{item.title}</span>
+                {item.rating != null && (
+                  <span className="mypage-stars" aria-label={`별점 ${item.rating}점`}>
+                    {"★".repeat(item.rating)}{"☆".repeat(5 - item.rating)}
+                  </span>
+                )}
+              </span>
+              <span className="mypage-item-sub">{item.sub}</span>
             </button>
           </li>
         ))}

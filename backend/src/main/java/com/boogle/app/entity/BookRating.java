@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "Book_Rating", uniqueConstraints = @UniqueConstraint(columnNames = {"book_id", "member_id"}))
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Getter
 public class BookRating {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

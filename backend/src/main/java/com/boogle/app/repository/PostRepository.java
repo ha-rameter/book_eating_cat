@@ -49,4 +49,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             + "and (p.likeCount + p.commentCount) > 0 "
             + "order by (p.likeCount + p.commentCount) desc, p.createdAt desc, p.id desc")
     List<Post> findPopular(Pageable pageable);
+
+    List<Post> findByMemberIdOrderByCreatedAtDesc(Long memberId);
+    
 }

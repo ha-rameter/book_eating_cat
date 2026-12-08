@@ -9,4 +9,7 @@ import java.util.List;
 public interface BookReviewRepository extends JpaRepository<BookReview, Long> {
     @EntityGraph(attributePaths = "member")
     List<BookReview> findByBookIdOrderByCreatedAtDescIdDesc(Long bookId);
+
+    List<BookReview> findByMemberIdOrderByCreatedAtDesc(Long memberId);
+    
 }

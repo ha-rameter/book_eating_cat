@@ -1,12 +1,17 @@
 package com.boogle.app.controller;
 
 import com.boogle.app.dto.MemberResponse;
+import com.boogle.app.dto.MyActivityResponse;
 import com.boogle.app.dto.NicknameRequest;
 import com.boogle.app.dto.PasswordChangeRequest;
 import com.boogle.app.dto.WithdrawRequest;
 import com.boogle.app.entity.Member;
 import com.boogle.app.service.AuthService;
 import com.boogle.app.service.MemberService;
+import com.boogle.app.service.MyActivityService;
+
+import java.util.List;
+
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +25,7 @@ public class MemberController {
 
     private final AuthService authService;
     private final MemberService memberService;
+    private final MyActivityService myActivityService; 
 
     // 닉네임 변경
     @PatchMapping("/nickname")
@@ -43,5 +49,12 @@ public class MemberController {
         Member member = authService.requireLogin(session);
         memberService.withdraw(member, req.getConfirm());
         session.invalidate();
+    }
+    
+    // 내 활동 목록
+    @GetMapping("/activities")
+    public List<MyActivityResponse> activities(@RequestParam String type, HttpSession session) {
+        Member member = authService.requireLogin(session);
+        return myActivityService.find(member.getId(), type);
     }
 }
