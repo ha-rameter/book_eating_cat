@@ -15,6 +15,7 @@ import com.boogle.app.exception.BadRequestException;
 import com.boogle.app.exception.DuplicateException;
 import com.boogle.app.exception.BadRequestException;
 
+import java.time.LocalDateTime;
 import java.util.Arrays;
 
 @Service
@@ -69,6 +70,7 @@ public class MemberService {
         member.setUsername(req.getUsername());
         member.setProvider("LOCAL");
         member.setRole("USER");
+        member.setTermsAgreedAt(LocalDateTime.now());
         return memberRepository.save(member);
     }
 

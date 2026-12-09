@@ -41,11 +41,11 @@ export async function checkLoginId(loginId) {
 }
 
 // 회원가입
-export async function signup(loginId, password, username) {
+export async function signup(loginId, password, username, agreements) {
   const res = await fetch("/auth/signup", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ loginId, password, username }),
+    body: JSON.stringify({ loginId, password, username, ...agreements }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import "./Auth.css";
 import { GOOGLE_LOGIN_URL, checkLoginId, signup } from "../../../authApi";
+import TermsModal from "./TermsModal";
 
 const LOGIN_ID_RULE = /^[a-zA-Z0-9]{4,20}$/;
 
@@ -14,6 +15,8 @@ function SignupPage({ onSignupSuccess, onGoLogin, onGoHome }) {
   const [checkedId, setCheckedId] = useState("");
   const [idMessage, setIdMessage] = useState({ type: "", text: "" });
   const [error, setError] = useState("");
+  const [termsFor, setTermsFor] = useState("");
+  const closeTerms = useCallback(() => setTermsFor(""), []);
 
   const handleLoginIdChange = (e) => {
     setLoginId(e.target.value);
@@ -61,11 +64,22 @@ function SignupPage({ onSignupSuccess, onGoLogin, onGoHome }) {
       return;
     }
 
-    try {
-      await signup(loginId, password, name);
-      onSignupSuccess();
+    setTermsFor("local");
 
+  };
+
+    // 약관 동의
+  const handleAgree = async (agreements) => {
+    if (termsFor === "google") {
+      window.location.href = GOOGLE_LOGIN_URL;
+      return;
+    }
+    try {
+      await signup(loginId, password, username.trim(), agreements);
+      setTermsFor("");
+      onSignupSuccess();
     } catch (err) {
+      setTermsFor("");
       setError(err.message);
     }
   };
@@ -108,16 +122,24 @@ function SignupPage({ onSignupSuccess, onGoLogin, onGoHome }) {
 
         <div className="auth-divider"><span>또는</span></div>
 
-        <a className="btn-google" href={GOOGLE_LOGIN_URL}>
+        <button type="button" className="btn-google" onClick={() => setTermsFor("google")}>
           <span className="btn-google-logo" aria-hidden="true" />
           Google 계정으로 가입하기
-        </a>
+        </button>
 
         <div className="auth-links">
           <button type="button" className="auth-link" onClick={onGoLogin}>이미 계정이 있어요</button>
           <button type="button" className="auth-link" onClick={onGoHome}>홈으로</button>
         </div>
       </div>
+
+      <TermsModal
+        open={termsFor !== ""}
+        isGoogle={termsFor === "google"}
+        onAgree={handleAgree}
+        onCancel={closeTerms}
+      />
+
     </div>
   );
 }
