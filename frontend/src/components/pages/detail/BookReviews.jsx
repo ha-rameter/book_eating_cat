@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createBookReview, deleteBookReview, getBookReviews, updateBookReview } from '../../../api.js';
 import ConfirmModal from '../../common/ConfirmModal';
+import { CommentsSkeleton } from '../../common/Skeleton';
 import './BookReviews.css';
 
 const MAX_LENGTH = 500;
@@ -105,7 +106,7 @@ export default function BookReviews({ bookId, user, onLogin }) {
       {reviews === null ? (
         error
           ? <button type="button" className="btn" onClick={() => setRetry(retry + 1)}>다시 불러오기</button>
-          : <p role="status">리뷰를 불러오는 중입니다.</p>
+          : <CommentsSkeleton />
       ) : (
         <>
           <ReviewForm busy={busy} onSave={saveReview} onLogin={user ? undefined : onLogin} />

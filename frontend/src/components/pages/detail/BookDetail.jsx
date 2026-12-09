@@ -6,6 +6,7 @@ import BookReviews from './BookReviews.jsx';
 import ConfirmModal from '../../common/ConfirmModal';
 import ShareButton from '../../common/ShareButton';
 import BookShelf from '../main/BookShelf';
+import { BookDetailSkeleton } from '../../common/Skeleton';
 import './BookDetail.css';
 
 const RATING_LABELS = ['', '아쉬웠어요', '그저 그랬어요', '괜찮았어요', '좋았어요', '인생 책이에요'];
@@ -123,7 +124,7 @@ function BookDetail({ bookId, user, onLogin, onBack, onEdit, onDelete, onLike, o
   };
 
   if (loading) {
-    return <div className="detail">도서 정보를 불러오는 중입니다...</div>;
+    return <BookDetailSkeleton />;
   }
 
   // KJG - 돌아가기버튼 추가

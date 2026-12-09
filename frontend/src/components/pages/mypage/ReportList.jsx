@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { deletePost, dismissReports, getReports, setPostHidden } from '../../../api.js';
 import ConfirmModal from '../../common/ConfirmModal';
+import { PostListSkeleton } from '../../common/Skeleton';
 
 function ReportList({ onOpenPost, onNotice }) {
   const [reports, setReports] = useState(null);
@@ -41,7 +42,7 @@ function ReportList({ onOpenPost, onNotice }) {
   }
 
   if (error) return <p className="mypage-empty">{error}</p>;
-  if (reports === null) return <p className="mypage-empty">신고 목록을 불러오는 중이에요...</p>;
+  if (reports === null) return <PostListSkeleton count={3} label="신고 목록을 불러오는 중이에요" />;
   if (reports.length === 0) return <p className="mypage-empty">처리할 신고가 없어요.</p>;
 
   return (

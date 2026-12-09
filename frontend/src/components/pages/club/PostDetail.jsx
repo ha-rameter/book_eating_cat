@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPostComment, deletePost, deletePostComment, getPost, getPostComments, likePost, reportPost, updatePostComment } from '../../../api.js';
 import StateBox from '../main/StateBox';
+import { CommentsSkeleton, PostDetailSkeleton } from '../../common/Skeleton';
 import ConfirmModal from '../../common/ConfirmModal';
 import LikeButton from '../detail/LikeButton.jsx';
 import ReportModal from './ReportModal';
@@ -185,7 +186,7 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError, onNotice
     }
   }
 
-  if (loading) return <StateBox type="loading" message="이야기를 불러오는 중이에요..." />;
+  if (loading) return <PostDetailSkeleton />;
 
   if (error || !post) {
     return (
@@ -267,7 +268,7 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError, onNotice
 
       {commentsOpen && (
         <section id="post-comments" className="post-comments" aria-label="덧글 목록">
-          {commentsLoading && <p className="post-comments-empty" role="status">덧글을 불러오는 중이에요...</p>}
+          {commentsLoading && <CommentsSkeleton />}
           {!commentsLoading && commentsError && (
             <div className="post-comments-empty" role="alert">
               <p>{commentsError}</p>

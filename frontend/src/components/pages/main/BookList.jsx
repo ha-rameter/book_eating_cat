@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { getLatestBooks } from '../../../api';
 import BookCard from './BookCard';
+import { BookGridSkeleton } from '../../common/Skeleton';
 import StateBox from './StateBox';
 
 function BookList({ category, genre, onSelect, onLike, onRegister }) {
@@ -14,6 +15,7 @@ function BookList({ category, genre, onSelect, onLike, onRegister }) {
     async function loadFirstPage() {
       try {
         setLoading(true);
+        setBooks([]);
         const data = await getLatestBooks(1, category, genre);
         setBooks(data.books);
         setTotal(data.total);
@@ -66,13 +68,15 @@ function BookList({ category, genre, onSelect, onLike, onRegister }) {
 
   return (
     <>
-      <div className="grid">
-        {books.map((book) => (
-          <BookCard key={book.id} book={book} onSelect={onSelect} onLike={handleLike} />
-        ))}
-      </div>
+      {books.length > 0 && (
+        <div className="grid">
+          {books.map((book) => (
+            <BookCard key={book.id} book={book} onSelect={onSelect} onLike={handleLike} />
+          ))}
+        </div>
+      )}
 
-      {loading && <StateBox type="loading" message="도서를 불러오는 중이에요..." />}
+      {loading && <BookGridSkeleton count={books.length ? 3 : 5} />}
 
       {!loading && (
         <div className="more">
