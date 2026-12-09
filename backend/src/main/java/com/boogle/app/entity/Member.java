@@ -44,6 +44,8 @@ public class Member {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    private LocalDateTime termsAgreedAt;   // 약관·개인정보 동의 시각
+
     public static final String ADMIN_DISPLAY_NAME = "도서관지기";
 
     public boolean isAdmin() {
