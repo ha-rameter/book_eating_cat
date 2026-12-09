@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { followWriter, getWriter, getWriterBooks, getWriterPosts } from '../../../api.js';
 import BookCard from '../main/BookCard';
 import StateBox from '../main/StateBox';
+import { BookGridSkeleton, PostListSkeleton, WriterSkeleton } from '../../common/Skeleton';
 import { formatPostDate } from '../club/ClubPage';
 import './WriterPage.css';
 
@@ -68,7 +69,7 @@ function WriterPage({ writerId, user, onSelectBook, onOpenPost, onNeedLogin, onE
     }
   }
 
-  if (loading) return <StateBox type="loading" message="서재를 불러오는 중이에요..." />;
+  if (loading) return <WriterSkeleton />;
   if (error || !writer) return <StateBox type="error" message={error || '독자를 찾을 수 없어요.'} />;
 
   return (
@@ -110,7 +111,7 @@ function WriterPage({ writerId, user, onSelectBook, onOpenPost, onNeedLogin, onE
         </button>
       </div>
 
-      {listLoading && <StateBox type="loading" message="불러오는 중이에요..." />}
+      {listLoading && (tab === 'books' ? <BookGridSkeleton /> : <PostListSkeleton />)}
 
       {!listLoading && tab === 'books' && (
         books.length === 0

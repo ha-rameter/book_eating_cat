@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getBoards, getPopularPosts, getPosts } from '../../../api.js';
 import StateBox from '../main/StateBox';
+import { GallerySkeleton } from '../../common/Skeleton';
 import './Club.css';
 
 const PAGE_SIZE = 10;
@@ -180,7 +181,7 @@ function ClubPage({ board, user, onChangeBoard, onOpenPost, onWrite }) {
         </form>
       )}
 
-      {loading && <StateBox type="loading" message="이야기를 불러오는 중이에요..." />}
+      {loading && <GallerySkeleton />}
       {!loading && error && <StateBox type="error" message={error} />}
       {!loading && !error && cards.length === 0 && notices.length === 0 && (
         <StateBox type="empty" message={popular ? '아직 북적이는 이야기가 없어요. 마음이 가는 이야기에 마음을 남겨 주세요.' : keyword ? `'${keyword}'에 맞는 이야기가 없어요.` : '아직 이곳엔 이야기가 머물지 않았어요.'} />

@@ -7,6 +7,7 @@ import CategoryFilter from './CategoryFilter';
 import BookList from './BookList';
 import StateBox from './StateBox';
 import BookShelf from './BookShelf';
+import { BookGridSkeleton } from '../../common/Skeleton';
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -84,7 +85,7 @@ function HomePage({ user, onSelect, onRegister, onLike }) {
       <p className="home-greeting">{getGreeting()}</p>
       <SearchBar onSearch={handleSearch} onReset={handleReset} />
 
-      {searching && <StateBox type="loading" message="검색하는 중이에요..." />}
+      {searching && <BookGridSkeleton label="도서를 검색하는 중이에요" />}
       {!searching && searchError && <StateBox type="error" message={searchError} />}
 
       {!searching && !searchError && results !== null && (
@@ -99,7 +100,7 @@ function HomePage({ user, onSelect, onRegister, onLike }) {
         />
       )}
 
-      {results === null && (
+      {results === null && !searching && (
         <>
           <BookShelf title="구독한 독자의 새 책" sub="구독한 독자들이 최근 꽂은 책" books={followingBooks} onSelect={onSelect} />
           <BookShelf title="취향 맞춤 책" sub={`${user?.username ?? ''}님이 아낀 책과 닮은 책`} books={tasteBooks} onSelect={onSelect} />

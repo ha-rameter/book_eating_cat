@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { getPopularBooks } from '../../../api';
 import BookCard from './BookCard';
 import StateBox from './StateBox';
+import { BookCarouselSkeleton } from '../../common/Skeleton';
 
 const SHOW = 5;
 
@@ -42,7 +43,7 @@ function PopularBooks({ onSelect, reloadKey }) {
         )}
       </div>
 
-      {loading && <StateBox type="loading" message="인기 도서를 불러오는 중이에요..." />}
+      {loading && <BookCarouselSkeleton />}
       {!loading && error && <StateBox type="error" message={error} />}
       {!loading && !error && popular.length === 0 && <StateBox type="empty" message="아직 산책길이 조용해요. 첫 책을 꽂아 주세요." />}
 
