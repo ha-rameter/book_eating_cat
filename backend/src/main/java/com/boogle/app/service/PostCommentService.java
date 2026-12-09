@@ -23,6 +23,7 @@ public class PostCommentService {
     private final PostRepository postRepository;
     private final PostCommentRepository commentRepository;
     private final PostService postService;
+    private final NotificationService notificationService;
 
     @Transactional(readOnly = true)
     public List<PostCommentResponse> findByPost(Long postId, Member viewer) {
@@ -41,6 +42,9 @@ public class PostCommentService {
         }
         PostComment comment = commentRepository.saveAndFlush(new PostComment(post, member, content.trim()));
         postRepository.incrementCommentCount(postId);
+        notificationService.send(post.getMember(), member, "POST_COMMENT",
+                member.getUsername() + "님이 '" + NotificationService.shorten(post.getTitle()) + "' 이야기에 덧글을 남겼어요.",
+                "/club/story/" + postId);
         return new PostCommentResponse(comment);
     }
 

@@ -7,8 +7,9 @@
 .mypage-sub { margin: 0; color: #888; font-size: .85rem; }
 .mypage-date { margin-top: 4px; font-size: .8rem; }
 
-.mypage-tabs { display: flex; gap: 4px; margin-top: 24px; border-bottom: 1px solid #eee; overflow-x: auto; }
-.mypage-tab { background: none; border: none; padding: 10px 12px; color: #888; cursor: pointer;
+.mypage-tabs { display: flex; margin-top: 24px; border-bottom: 1px solid #eee; overflow-x: auto; scrollbar-width: none; }
+.mypage-tabs::-webkit-scrollbar { display: none; }
+.mypage-tab { flex: 1 0 auto; background: none; border: none; padding: 10px 6px; color: #888; cursor: pointer;
   border-bottom: 2px solid transparent; white-space: nowrap; font-size: .9rem; }
 .mypage-tab.is-active { color: #1a1a1a; font-weight: 700; border-bottom-color: #1a1a1a; }
 
@@ -36,3 +37,10 @@
 .mypage-stars { color: #1a1a1a; letter-spacing: 1px; white-space: nowrap; }
 .mypage-item-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mypage-more { display: block; margin: 12px auto 0; }
+
+.board-admin-form { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.report-card .board-admin-form { margin-top: 0; }
+.board-admin-heading { margin: 0; font-weight: 700; }
+.board-admin-check { display: flex; align-items: center; gap: 6px; font-size: .9rem; color: #555; }
+.board-admin-name { cursor: default; }
+.board-admin-name:hover { text-decoration: none; }
