@@ -182,6 +182,32 @@ export async function getBoards() {
   return await res.json();
 }
 
+// BOARD-02 게시판 추가 (관리자)
+export async function createBoard(board) {
+  const res = await fetch("/boards", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(board),
+  });
+  if (!res.ok) {
+    throw await readError(res, "게시판을 만들지 못했습니다.");
+  }
+  return await res.json();
+}
+
+// BOARD-03 게시판 수정, 숨김 (관리자)
+export async function updateBoard(id, changes) {
+  const res = await fetch(`/boards/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes),
+  });
+  if (!res.ok) {
+    throw await readError(res, "게시판을 바꾸지 못했습니다.");
+  }
+  return await res.json();
+}
+
 // POST-01 이야기 목록 (알림말 먼저, 최신순), X-Total-Count로 전체 수
 export async function getPosts(boardCode, page, searchType, keyword) {
   let url = `/posts?board=${boardCode}&page=${page}&size=10`;

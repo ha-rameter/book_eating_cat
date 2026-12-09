@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { changeNickname, changePassword, getMyList, withdraw } from "../../../authApi";
 import WithdrawModal from "./WithdrawModal";
 import ReportList from "./ReportList";
+import BoardManager from "./BoardManager";
 import "./MyPage.css";
 
 const bookItem = (b) => ({ targetType: "book", targetId: b.id, title: b.title, sub: b.author });
@@ -30,10 +31,13 @@ function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice, onGoPos
 
   // 활동 탭
   const isAdmin = user.role === "ADMIN";
-  const tabs = isAdmin ? [...TABS, { key: "reports", label: "신고 항목" }] : TABS;
+  const tabs = isAdmin
+    ? [...TABS, { key: "reports", label: "신고 항목" }, { key: "boards", label: "게시판 관리" }]
+    : TABS;
+  const isAdminTab = (key) => key === "reports" || key === "boards";
   const [tab, setTab] = useState(() => {
     const requested = new URLSearchParams(window.location.search).get("tab");
-    return requested === "reports" && isAdmin ? "reports" : "books";
+    return isAdminTab(requested) && isAdmin ? requested : "books";
   });
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(1);
@@ -58,7 +62,7 @@ function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice, onGoPos
   const [withdrawOpen, setWithdrawOpen] = useState(false);
 
     useEffect(() => {
-    if (tab === "reports") return undefined;
+    if (isAdminTab(tab)) return undefined;
     let ignore = false;
     setItems([]);
     setPage(1);
@@ -149,7 +153,8 @@ function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice, onGoPos
     
       {/* 마이 페이지 리스트 */}
       {tab === "reports" && <ReportList onOpenPost={onGoPost} onNotice={onNotice} />}
-      {tab !== "reports" && (
+      {tab === "boards" && <BoardManager onNotice={onNotice} />}
+      {!isAdminTab(tab) && (
       <ul className="mypage-list">
         {listError && <li className="mypage-empty">{listError}</li>}
         {!listError && items.length === 0 && (
@@ -175,7 +180,7 @@ function MyPage({ user, onUserChange, onGoDetail, onWithdrawn, onNotice, onGoPos
       </ul>
       )}
 
-      {tab !== "reports" && items.length < total && (
+      {!isAdminTab(tab) && items.length < total && (
         <button type="button" className="btn mypage-more" onClick={handleMore}>
           더 보기 ({items.length}/{total})
         </button>
