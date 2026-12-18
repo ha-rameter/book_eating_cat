@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="3f2cb29f-c52e-489e-a544-dcb468b5c592" name="변경" comment="" />
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="ExternalProjectsManager">
+    <system id="GRADLE">
+      <state>
+        <projects_view>
+          <tree_state>
+            <expand>
+              <path>
+                <item name="" type="6a2764b6:ExternalProjectsStructure$RootNode" />
+                <item name="boogle-app" type="f1a62948:ProjectNode" />
+              </path>
+            </expand>
+            <select />
+          </tree_state>
+        </projects_view>
+      </state>
+    </system>
+  </component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0001809686299963" />
+      <entry key="S2" value="1.1244072256335764" />
+      <entry key="S5" value="1.6219152712220617" />
+      <entry key="S10" value="2.2846445666074513" />
+      <entry key="S30" value="4.0881614290116355" />
+      <entry key="S60" value="6.0170504683155706" />
+      <entry key="M2" value="7.901044601333987" />
+      <entry key="M5" value="9.569195775265442" />
+      <entry key="M10" value="10.247992189937511" />
+      <entry key="M15" value="10.494271792316027" />
+      <entry key="M30" value="10.991164884583071" />
+      <entry key="H1" value="12.80624376839138" />
+      <entry key="H2" value="16.32363134659804" />
+      <entry key="H4" value="19.957755763099733" />
+      <entry key="D1" value="24.76782177570552" />
+      <entry key="W1" value="25.81749976965838" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="0.0" />
+      <entry key="S60" value="0.0" />
+      <entry key="M2" value="0.0" />
+      <entry key="M5" value="0.0" />
+      <entry key="M10" value="0.0" />
+      <entry key="M15" value="0.0" />
+      <entry key="M30" value="0.0" />
+      <entry key="H1" value="0.0" />
+      <entry key="H2" value="0.0" />
+      <entry key="H4" value="0.0" />
+      <entry key="D1" value="0.0" />
+      <entry key="W1" value="0.0" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="0.9460576467255959" />
+      <entry key="MS500" value="0.9891498890880915" />
+      <entry key="S2" value="1.12129138239614" />
+      <entry key="S5" value="1.620097781900396" />
+      <entry key="S10" value="2.2833495943937985" />
+      <entry key="S30" value="4.087314625356293" />
+      <entry key="S60" value="6.016360974154941" />
+      <entry key="M2" value="7.900560991405418" />
+      <entry key="M5" value="9.568951472104228" />
+      <entry key="M10" value="10.247859523029877" />
+      <entry key="M15" value="10.494180718712336" />
+      <entry key="M30" value="10.991114709608597" />
+      <entry key="H1" value="12.806207130481736" />
+      <entry key="H2" value="16.3236015801429" />
+      <entry key="H4" value="19.957734964848363" />
+      <entry key="D1" value="24.767817006675244" />
+      <entry key="W1" value="25.817499047804557" />
+    </decayedShown>
+  </component>
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/User/Documents/GitHub/book_eating_cat2/book_eating_cat/frontend/public&quot;,
+    &quot;node.js.detected.package.jshint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.jshint&quot;: &quot;&quot;
+  }
+}</component>
+  <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="C:\Users\User\Documents\GitHub\book_eating_cat2\book_eating_cat\frontend\public" />
+      <recent name="C:\Users\User\Documents\GitHub\book_eating_cat2\book_eating_cat" />
+    </key>
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\User\Documents\GitHub\book_eating_cat2\book_eating_cat\docs\screenshots" />
+      <recent name="C:\Users\User\Documents\GitHub\book_eating_cat2\book_eating_cat" />
+    </key>
+  </component>
+  <component name="TaskManager">
+    <servers />
+  </component>
+</project>
